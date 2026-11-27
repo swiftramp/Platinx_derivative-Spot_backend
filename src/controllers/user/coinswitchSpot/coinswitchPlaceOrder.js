@@ -101,13 +101,6 @@ exports.createSpotOrder = catchAsync(async (req, res, next) => {
   // Generate signature (your function handles body canonicalization for POST)
   const headers = getAuthHeaders(method, path, queryObj, payload);
 
-  // console.log('Placing spot order with payload:', payload);
-  // console.log('Request URL:', fullUrl);
-  // console.log('Headers (without secret):', {
-  //   ...headers,
-  //   'X-AUTH-SIGNATURE': headers['X-AUTH-SIGNATURE'].slice(0, 10) + '...', // mask for logs
-  // });
-
   try {
     const response = await axios({
       method,
@@ -115,23 +108,14 @@ exports.createSpotOrder = catchAsync(async (req, res, next) => {
       headers,
       data: payload,
     });
-
-    // const order = new CoinswitchOrder({
-    //   orderId: response.data.data.order_id,
-    //   coinswitchAccount: coinswitchAccountId,
-    // });
-
-    // await order.save({
-    //   validateBeforeSave: false,
-    // });
-
+    
     await CoinswitchOrder.findOneAndUpdate(
       { orderId : response.data.data.order_id },
       { $set: { coinswitchAccount: coinswitchAccountId } },
       { upsert: true, setDefaultsOnInsert: true }
     );
 
-    console.log('😢😘😊😜😂😎👌😢😉😃😒 Order executed at:::::::::::::::::', Date.now());
+    console.log('😢😘😊😜😂😎👌😢😉😃😒 Order executed at:::::::::::::::::', response.data.data.order_id, Date.now());
 
     handleApiResponse(res, 'Spot order placed successfully', response.data);
   } catch (error) {
@@ -162,8 +146,6 @@ exports.createSpotOrder = catchAsync(async (req, res, next) => {
     return next(new AppError('Failed to connect to CoinSwitch API', 503));
   }
 });
-
-
 
 // master account
 exports.createMasterSpotOrder = catchAsync(async (req, res, next) => {
@@ -253,9 +235,6 @@ exports.createMasterSpotOrder = catchAsync(async (req, res, next) => {
   }
 });
 
-
-
-
 exports.cancelSpotOrder = catchAsync(async (req, res, next) => {
   const { orderId } = req.params;
 
@@ -320,75 +299,6 @@ exports.cancelSpotOrder = catchAsync(async (req, res, next) => {
 });
 
 
-
-// exports.getSpotOrder = catchAsync(async (req, res, next) => {
-//   const { order_id } = req.query; // ← most common: query string
-
-//   // You can also support body if you prefer (some clients send via POST body)
-//   // const { order_id } = req.body || req.query;
-
-//   // Validation
-//   if (!order_id || typeof order_id !== 'string' || order_id.trim() === '') {
-//     return next(new AppError('order_id is required and must be a non-empty string', 400));
-//   }
-
-//   const method = 'GET';
-//   const path = ENDPOINTS.ORDER;
-//   const queryObj = { order_id };      // goes into ?order_id=xxx
-//   const payload = null;               // no body for GET
-
-//   const { fullUrl } = buildUrlAndParams(path, queryObj);
-
-//   // Generate signature
-//   // For GET → no body is appended (your existing getAuthHeaders already handles this correctly)
-//   const headers = getAuthHeaders(method, path, queryObj, payload);
-
-//   console.log('Fetching spot order:', { order_id });
-//   console.log('Full URL:', fullUrl);
-//   console.log('Headers (masked):', {
-//     ...headers,
-//     'X-AUTH-SIGNATURE': headers['X-AUTH-SIGNATURE']?.slice(0, 10) + '...' || 'missing',
-//   });
-
-//   try {
-//     const response = await axios({
-//       method,
-//       url: fullUrl,
-//       headers,
-//       // no data/body for GET
-//     });
-
-//     handleApiResponse(res, 'Spot order details retrieved successfully', response.data);
-//   } catch (error) {
-//     if (error.response) {
-//       const { status, data } = error.response;
-
-//       if (status === 404) {
-//         return next(new AppError('Order not found', 404));
-//       }
-//       if (status === 400) {
-//         return next(new AppError(data.message || 'Bad request (invalid order_id?)', 400));
-//       }
-//       if (status === 401) {
-//         return next(new AppError('Invalid API credentials or unauthorized', 401));
-//       }
-//       if (status === 422) {
-//         return next(new AppError(data.message || 'Validation error', 422));
-//       }
-//       if (status === 500) {
-//         return next(new AppError('CoinSwitch internal server error – try again later', 500));
-//       }
-
-//       return next(new AppError(`CoinSwitch error: ${data.message || 'Unknown error'}`, status));
-//     }
-
-//     // Network / timeout / DNS / etc.
-//     return next(new AppError('Failed to connect to CoinSwitch API', 503));
-//   }
-// });
-
-
-
 exports.getAllSpotOrders = catchAsync(async (req, res, next) => {
   const { id: coinswitchAccountId } = req.coinswitchAccount;
   const { limit = 50, page = 1, status } = req.query;
@@ -423,7 +333,6 @@ exports.getAllSpotOrders = catchAsync(async (req, res, next) => {
     data: orders
   });
 });
-
 
 exports.getSpotOpenOrders = catchAsync(async (req, res, next) => {
   const {
@@ -546,8 +455,6 @@ exports.getSpotOpenOrders = catchAsync(async (req, res, next) => {
     return next(new AppError('Failed to connect to CoinSwitch API', 503));
   }
 });
-
-
 
 exports.getSpotClosedOrders = catchAsync(async (req, res, next) => {
   const {

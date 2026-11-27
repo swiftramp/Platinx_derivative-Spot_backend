@@ -1120,6 +1120,7 @@ exports.updateCoinswitchOrder = async (socketData) => {
       if (updateData[key] === undefined) delete updateData[key];
     });
 
+    console.log("😢😘😊😜😂😎👌😢😉😃😒 webhook api called", updateData, Date.now)
     const order = await CoinswitchOrder.findOneAndUpdate(
       { orderId },
       { $set: updateData },
@@ -1168,6 +1169,8 @@ exports.updateCoinswitchOrder = async (socketData) => {
         realizedPnl: toDecimal128(realizedPnlDec, 4),
         tradeTime: socketData.E ? new Date(Number(socketData.E)) : new Date(),
       });
+
+        console.log("😢😘😊😜😂😎👌😢😉😃😒 trade created", order, Date.now)
 
       // ==================== Portfolio update ====================
       // toDecimal128 builds the increment string via Decimal.toFixed(),
