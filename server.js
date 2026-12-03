@@ -15,6 +15,7 @@ const http = require("http");
 const app = require("./src/app");
 const { initializeWebSocket } = require("./src/services/webSocketService");
 const { connectPi42Socket } = require("./src/services/pi42SocketService");
+const coinswitchOptions = require("./src/services/coinswitchOptions");
 
 const instanceName = process.env.INSTANCE_NAME || process.env.NODE_ENV || "unknown";
 const enableCoinswitchOrderSocket =
@@ -55,6 +56,12 @@ server.listen(Port, () => {
   }
   console.log(`🚀 Server running on port: ${Port}`);
   console.log(`📡 WebSocket available at ws://localhost:${Port}`);
+
+  // CoinSwitch options: NATS order/trade stream + user websocket (both off unless enabled in env)
+  mongoose.connection
+    .asPromise()
+    .then(() => coinswitchOptions.startRealtime())
+    .catch((err) => console.error("❌ CoinSwitch options realtime failed to start:", err.message));
 });
 
 
@@ -150,6 +157,7 @@ process.on("unhandledRejection", (err) => {
 // Graceful shutdown
 process.on("SIGINT", () => {
   console.log("\n⏹️  Shutting down gracefully...");
+  coinswitchOptions.stopRealtime().catch(() => {});
 
   server.close(() => {
     console.log("✅ Server closed");

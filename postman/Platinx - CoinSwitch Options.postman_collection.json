@@ -1,0 +1,1215 @@
+{
+  "info": {
+    "_postman_id": "d3ca5bb2-1c14-4294-8307-9fe081615232",
+    "name": "Platinx - CoinSwitch Options",
+    "description": "CoinSwitch Options (B2B master/subaccount) integration.\n\nWhile the server runs with CS_OPTIONS_DRY_RUN unset or true, nothing is sent to CoinSwitch: responses carry `dryRun: true` and the signed request that would have been sent.\n\nUser routes use a Platinx JWT (`userToken`). Admin routes use the `client-secret` header (`adminSecret`).\n\nRealtime: connect a websocket to `{{optionsSocketUrl}}/?token={{userToken}}`. Channels: options.order, options.trade, options.position, options.wallet.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "42738489",
+    "_collection_link": "https://go.postman.co/collection/42738489-d3ca5bb2-1c14-4294-8307-9fe081615232?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "User - Account",
+      "item": [
+        {
+          "name": "Get my options account",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/options/account",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "account"
+              ]
+            },
+            "description": "Returns exists / canCreate so the UI can show a 'Create options account' button."
+          },
+          "response": []
+        },
+        {
+          "name": "Create my options account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/options/account",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "account"
+              ]
+            },
+            "description": "Creates a CoinSwitch subaccount for the logged-in user if it does not exist."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "User - Wallet",
+      "item": [
+        {
+          "name": "Deposit to options (main wallet -> subaccount)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/options/wallet/deposit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "wallet",
+                "deposit"
+              ]
+            },
+            "description": "amount is in USDT. INR = amount x USDT/INR rate is debited from the Platinx main wallet."
+          },
+          "response": []
+        },
+        {
+          "name": "Withdraw from options (subaccount -> main wallet)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/options/wallet/withdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "wallet",
+                "withdraw"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Balance (stored)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/options/wallet/balance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "wallet",
+                "balance"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Balance (live from CoinSwitch)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/options/wallet/balance?live=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "wallet",
+                "balance"
+              ],
+              "query": [
+                {
+                  "key": "live",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "USDT/INR rate",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/options/wallet/rate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "wallet",
+                "rate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Transactions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/options/wallet/transactions?page=1&limit=30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "wallet",
+                "transactions"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "DEPOSIT",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "SUCCESS",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "30"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Portfolio",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/options/portfolio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "portfolio"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "User - Orders",
+      "item": [
+        {
+          "name": "Place order - Limit Buy",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"symbol\": \"{{optionSymbol}}\",\n  \"side\": \"Buy\",\n  \"orderType\": \"Limit\",\n  \"qty\": \"0.01\",\n  \"price\": \"100\",\n  \"timeInForce\": \"GTC\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/options/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "orders"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Place order - Market Sell (reduce only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"symbol\": \"{{optionSymbol}}\",\n  \"side\": \"Sell\",\n  \"orderType\": \"Market\",\n  \"qty\": \"0.01\",\n  \"reduceOnly\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/options/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "orders"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Modify order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderLinkId\": \"{{orderLinkId}}\",\n  \"price\": \"105\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/options/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "orders"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderLinkId\": \"{{orderLinkId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/options/orders/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "orders",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel all orders",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseCoin\": \"BTC\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/options/orders/cancel-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "orders",
+                "cancel-all"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List open orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/options/orders?status=open&page=1&limit=30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "open"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "30"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List order history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/options/orders?status=closed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "closed"
+                },
+                {
+                  "key": "symbol",
+                  "value": "{{optionSymbol}}",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/options/orders/detail?orderLinkId={{orderLinkId}}&refresh=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "orders",
+                "detail"
+              ],
+              "query": [
+                {
+                  "key": "orderLinkId",
+                  "value": "{{orderLinkId}}"
+                },
+                {
+                  "key": "refresh",
+                  "value": "false",
+                  "description": "true = fetch latest from CoinSwitch"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync orders from CoinSwitch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"includeHistory\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/options/orders/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "orders",
+                "sync"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "User - Trades & Positions",
+      "item": [
+        {
+          "name": "List trades",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/options/trades?page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "trades"
+              ],
+              "query": [
+                {
+                  "key": "symbol",
+                  "value": "{{optionSymbol}}",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync trades from CoinSwitch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/options/trades/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "trades",
+                "sync"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List open positions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/options/positions?status=OPEN&refresh=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "options",
+                "positions"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "OPEN"
+                },
+                {
+                  "key": "refresh",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin - Subaccounts",
+      "item": [
+        {
+          "name": "List CoinSwitch subaccounts (+ linked users)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "client-secret",
+                "value": "{{adminSecret}}"
+              },
+              {
+                "key": "x-admin-id",
+                "value": "{{adminId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/options/subaccounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "options",
+                "subaccounts"
+              ],
+              "query": [
+                {
+                  "key": "linked",
+                  "value": "false",
+                  "description": "true | false",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "active",
+                  "description": "active | disabled",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List linked subaccounts (DB)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "client-secret",
+                "value": "{{adminSecret}}"
+              },
+              {
+                "key": "x-admin-id",
+                "value": "{{adminId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/options/subaccounts/linked?page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "options",
+                "subaccounts",
+                "linked"
+              ],
+              "query": [
+                {
+                  "key": "user",
+                  "value": "{{platinxUserId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Link user with subaccount",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "client-secret",
+                "value": "{{adminSecret}}"
+              },
+              {
+                "key": "x-admin-id",
+                "value": "{{adminId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user\": \"{{platinxUserId}}\",\n  \"subaccountId\": \"{{subaccountId}}\",\n  \"apiKey\": \"<subaccount api_key>\",\n  \"apiSecret\": \"<subaccount api_secret>\",\n  \"force\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/options/subaccounts/link",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "options",
+                "subaccounts",
+                "link"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unlink user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "client-secret",
+                "value": "{{adminSecret}}"
+              },
+              {
+                "key": "x-admin-id",
+                "value": "{{adminId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user\": \"{{platinxUserId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/options/subaccounts/unlink",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "options",
+                "subaccounts",
+                "unlink"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create subaccount for user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "client-secret",
+                "value": "{{adminSecret}}"
+              },
+              {
+                "key": "x-admin-id",
+                "value": "{{adminId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user\": \"{{platinxUserId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/options/subaccounts/create-for-user",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "options",
+                "subaccounts",
+                "create-for-user"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Disable subaccount (irreversible)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "client-secret",
+                "value": "{{adminSecret}}"
+              },
+              {
+                "key": "x-admin-id",
+                "value": "{{adminId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user\": \"{{platinxUserId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/options/subaccounts/disable",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "options",
+                "subaccounts",
+                "disable"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin - Balances & Treasury",
+      "item": [
+        {
+          "name": "Master balance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "client-secret",
+                "value": "{{adminSecret}}"
+              },
+              {
+                "key": "x-admin-id",
+                "value": "{{adminId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/options/balance/master",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "options",
+                "balance",
+                "master"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Subaccount balance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "client-secret",
+                "value": "{{adminSecret}}"
+              },
+              {
+                "key": "x-admin-id",
+                "value": "{{adminId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/options/balance/subaccount?subaccountId={{subaccountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "options",
+                "balance",
+                "subaccount"
+              ],
+              "query": [
+                {
+                  "key": "subaccountId",
+                  "value": "{{subaccountId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consolidated balance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "client-secret",
+                "value": "{{adminSecret}}"
+              },
+              {
+                "key": "x-admin-id",
+                "value": "{{adminId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/options/balance/consolidated",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "options",
+                "balance",
+                "consolidated"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Fund master from main book",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "client-secret",
+                "value": "{{adminSecret}}"
+              },
+              {
+                "key": "x-admin-id",
+                "value": "{{adminId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"direction\": \"IN\",\n  \"amount\": 100,\n  \"masterSubaccountId\": \"{{masterSubaccountId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/options/master/fund",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "options",
+                "master",
+                "fund"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Transfers needing reconciliation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "client-secret",
+                "value": "{{adminSecret}}"
+              },
+              {
+                "key": "x-admin-id",
+                "value": "{{adminId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/options/transactions/reconciliation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "options",
+                "transactions",
+                "reconciliation"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Realtime stream status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "client-secret",
+                "value": "{{adminSecret}}"
+              },
+              {
+                "key": "x-admin-id",
+                "value": "{{adminId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/options/stream/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "options",
+                "stream",
+                "status"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
