@@ -1,0 +1,4832 @@
+{
+  "info": {
+    "_postman_id": "5a85a0f0-a57b-5c58-9371-70d03d139116",
+    "name": "Platinx Derivative & Spot Backend",
+    "description": "REST and WebSocket reference for the Platinx derivatives / spot backend (Express 5, `server.js`).\n\n## Environments\nImport the three environment files and select one:\n\n| Environment | `baseUrl_te_platinx` |\n|---|---|\n| Production | https://te.platinx.exchange |\n| Staging | https://staging.te.platinx.exchange |\n| Dev | http://localhost:3535 |\n\n## Auth\n- **User routes:** the collection uses Bearer auth with `{{accessToken}}`. `verifyAccessToken` reads the `access_token` cookie first, then the `Authorization` header. The user id comes from the JWT (`sub` / `id` / `_id` / `userId`).\n- **Public routes** override auth with *No Auth*.\n- **Admin options routes** send `client-secret: {{adminSecret}}` and `x-admin-id: {{adminId}}`.\n\n## Response shape\nSuccess responses are usually `{ \"success\": true, \"message\": \"...\", \"data\": ... }` or `{ \"status\": \"success\", ... }`.\nErrors go through the global error handler: `{ \"status\": \"fail\" | \"error\", \"message\": \"...\" }`, with the HTTP status of the `AppError`.\n\n## Modules\n| Mount | Module |\n|---|---|\n| `/api/spot` | CoinSwitch spot, plus CoinSwitch DMA futures under `/api/spot/futures` |\n| `/api/fno` | Pi42 futures and Pi42 options |\n| `/api/options` | CoinSwitch options (B2B subaccounts), user |\n| `/api/admin/options` | CoinSwitch options, admin |\n| `/public` | static files |\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Spot - CoinSwitch (/api/spot)",
+      "description": "Spot trading through CoinSwitch, plus CoinSwitch DMA futures endpoints.",
+      "item": [
+        {
+          "name": "Market data (public)",
+          "description": "",
+          "item": [
+            {
+              "name": "Ping",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/ping",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "ping"
+                  ]
+                },
+                "description": "Connectivity check against CoinSwitch.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Ticker - single pair",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/ticker/single?symbol={{spotSymbol}}&exchange=coinswitchx",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "ticker",
+                    "single"
+                  ],
+                  "query": [
+                    {
+                      "key": "symbol",
+                      "value": "{{spotSymbol}}",
+                      "description": "Pair, e.g. BTC/INR (default BTC/INR)"
+                    },
+                    {
+                      "key": "exchange",
+                      "value": "coinswitchx",
+                      "description": "default coinswitchx"
+                    }
+                  ]
+                },
+                "description": "24h ticker for one pair.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Ticker - all pairs",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/ticker/all?exchange=coinswitchx",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "ticker",
+                    "all"
+                  ],
+                  "query": [
+                    {
+                      "key": "exchange",
+                      "value": "coinswitchx",
+                      "description": "default coinswitchx"
+                    }
+                  ]
+                },
+                "description": "24h tickers for every pair on the exchange.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Ticker - specific pairs",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/ticker/specific?symbols=BTC/INR,ETH/INR&exchange=coinswitchx",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "ticker",
+                    "specific"
+                  ],
+                  "query": [
+                    {
+                      "key": "symbols",
+                      "value": "BTC/INR,ETH/INR",
+                      "description": "Comma-separated pairs"
+                    },
+                    {
+                      "key": "exchange",
+                      "value": "coinswitchx",
+                      "description": "default coinswitchx"
+                    }
+                  ]
+                },
+                "description": "Tickers for a comma-separated list of pairs.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Candles",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/candles?symbol={{spotSymbol}}&interval=60&start_time=&end_time=&exchange=coinswitchx",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "candles"
+                  ],
+                  "query": [
+                    {
+                      "key": "symbol",
+                      "value": "{{spotSymbol}}",
+                      "description": "default BTC/INR"
+                    },
+                    {
+                      "key": "interval",
+                      "value": "60",
+                      "description": "Minutes, default 60"
+                    },
+                    {
+                      "key": "start_time",
+                      "value": "",
+                      "description": "Epoch ms (optional)",
+                      "disabled": true
+                    },
+                    {
+                      "key": "end_time",
+                      "value": "",
+                      "description": "Epoch ms (optional)",
+                      "disabled": true
+                    },
+                    {
+                      "key": "exchange",
+                      "value": "coinswitchx",
+                      "description": "default coinswitchx"
+                    }
+                  ]
+                },
+                "description": "OHLC candles.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Active coins",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/activeCoins?exchange=coinswitchx",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "activeCoins"
+                  ],
+                  "query": [
+                    {
+                      "key": "exchange",
+                      "value": "coinswitchx",
+                      "description": "default coinswitchx"
+                    }
+                  ]
+                },
+                "description": "Coins supported by CoinSwitch for the exchange.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Pairs (DB)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/pairs?name=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "pairs"
+                  ],
+                  "query": [
+                    {
+                      "key": "name",
+                      "value": "",
+                      "description": "Filter by pair name (optional)",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Spot pairs stored in the database.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Exchange precision",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/exchangePrecision",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "exchangePrecision"
+                  ]
+                },
+                "description": "Price/quantity precision for a symbol.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"exchange\": \"coinswitchx\",\n  \"symbol\": \"BTC/INR\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Trade info",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/tradeInfo?exchange=coinswitchx&symbol={{spotSymbol}}",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "tradeInfo"
+                  ],
+                  "query": [
+                    {
+                      "key": "exchange",
+                      "value": "coinswitchx",
+                      "description": "default coinswitchx"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "{{spotSymbol}}",
+                      "description": "default BTC/INR"
+                    }
+                  ]
+                },
+                "description": "Min/max order limits for a pair.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Trading fee",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/trading-fee?exchange=coinswitchx",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "trading-fee"
+                  ],
+                  "query": [
+                    {
+                      "key": "exchange",
+                      "value": "coinswitchx",
+                      "description": "default coinswitchx"
+                    }
+                  ]
+                },
+                "description": "Spot trading fee from CoinSwitch.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Wallet & portfolio",
+          "description": "",
+          "item": [
+            {
+              "name": "Portfolio (master, live balance)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/balance/portfolio",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "balance",
+                    "portfolio"
+                  ]
+                },
+                "description": "Live portfolio of the master CoinSwitch account (no user auth on this route).",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "My portfolio",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/portfolio?page=1&limit=20",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "portfolio"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "Spot holdings of the logged-in user (DB).\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Wallet balance",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/wallet-balance",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "wallet-balance"
+                  ]
+                },
+                "description": "INR spot wallet balance of the logged-in user.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Deposit INR to spot",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/deposit-inr",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "deposit-inr"
+                  ]
+                },
+                "description": "Moves INR from the Platinx main wallet into the spot wallet.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 100\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Withdraw INR from spot",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/withdraw-inr",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "withdraw-inr"
+                  ]
+                },
+                "description": "Moves INR from the spot wallet back to the Platinx main wallet.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 100\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Deposit / withdraw history",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/deposit-withdraw-history?type=&status=&page=1&limit=30",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "deposit-withdraw-history"
+                  ],
+                  "query": [
+                    {
+                      "key": "type",
+                      "value": "",
+                      "description": "DEPOSIT | WITHDRAWAL (optional)",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "30"
+                    }
+                  ]
+                },
+                "description": "Spot wallet transfers.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Orders & trades",
+          "description": "",
+          "item": [
+            {
+              "name": "Place spot order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/order",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "order"
+                  ]
+                },
+                "description": "Places a LIMIT order for the logged-in user. Only `limit` is supported; exchange is forced to coinswitchx. Buy checks wallet balance (price \u00d7 qty + 0.4% fee); sell checks portfolio quantity.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"side\": \"buy\",\n  \"symbol\": \"BTC/INR\",\n  \"type\": \"limit\",\n  \"price\": 5000000,\n  \"quantity\": 0.0001\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Place master spot order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/master/order",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "master",
+                    "order"
+                  ]
+                },
+                "description": "Places a LIMIT order on the master account (no user auth on this route).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"side\": \"buy\",\n  \"symbol\": \"BTC/INR\",\n  \"type\": \"limit\",\n  \"price\": 5000000,\n  \"quantity\": 0.0001\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Cancel spot order",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/orders/:orderId",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "orders",
+                    ":orderId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "orderId",
+                      "value": "{{spotOrderId}}",
+                      "description": "CoinSwitch order id"
+                    }
+                  ]
+                },
+                "description": "Cancels an open spot order.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "List my spot orders",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/orders?status=&page=1&limit=50",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "orders"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "",
+                      "description": "Order status filter (optional)",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "50"
+                    }
+                  ]
+                },
+                "description": "Orders of the logged-in user (DB).\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "List my spot trades",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/trades?symbol=&side=&orderId=&page=1&limit=50",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "trades"
+                  ],
+                  "query": [
+                    {
+                      "key": "symbol",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "side",
+                      "value": "",
+                      "description": "buy | sell (optional)",
+                      "disabled": true
+                    },
+                    {
+                      "key": "orderId",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "50"
+                    }
+                  ]
+                },
+                "description": "Executed trades of the logged-in user (DB).\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "CoinSwitch Futures (DMA, master account)",
+          "description": "CoinSwitch futures endpoints mounted under /api/spot/futures. They sign with the server's master API keys and are not scoped to a user.",
+          "item": [
+            {
+              "name": "Transfer funds IN/OUT",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/transfer",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "transfer"
+                  ]
+                },
+                "description": "Step 1: move funds into (IN) or out of (OUT) the futures wallet. `client_txn_id` is auto-generated (UUID v4) when omitted; `quote_asset` defaults to INR.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"direction\": \"IN\",\n  \"amount\": 1000,\n  \"quote_asset\": \"INR\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Server time",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/time",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "time"
+                  ]
+                },
+                "description": "Exchange server time.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Instruments info",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/instruments?category=linear&symbol={{futuresSymbol}}&limit=1",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "instruments"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "linear"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "{{futuresSymbol}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": "Contract specs.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Tickers",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/tickers?category=linear&symbol={{futuresSymbol}}",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "tickers"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "linear"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "{{futuresSymbol}}"
+                    }
+                  ]
+                },
+                "description": "Futures tickers.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Orderbook",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/orderbook?category=linear&symbol={{futuresSymbol}}&limit=10",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "orderbook"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "linear"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "{{futuresSymbol}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ]
+                },
+                "description": "Order book depth.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Switch position mode",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/switch-mode",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "switch-mode"
+                  ]
+                },
+                "description": "Step 2: `mode` 0 = one-way, 3 = hedge.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mode\": 0,\n  \"coin\": \"USDT\",\n  \"category\": \"linear\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Set leverage",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/leverage",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "leverage"
+                  ]
+                },
+                "description": "Step 3: set leverage.\n\n\u26a0\ufe0f `POST /futures/leverage` is registered twice in coinswitchRoutes.js; Express runs the first handler, `setFuturesLeverage` (body: symbol, exchange, leverage). The later `setLeverage` handler (symbol, buyLeverage, sellLeverage) is unreachable.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"symbol\": \"btcusdt\",\n  \"exchange\": \"EXCHANGE_2\",\n  \"leverage\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get leverage",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/leverage?symbol=btcusdt&exchange=EXCHANGE_2",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "leverage"
+                  ],
+                  "query": [
+                    {
+                      "key": "symbol",
+                      "value": "btcusdt",
+                      "description": "lowercase, default btcusdt"
+                    },
+                    {
+                      "key": "exchange",
+                      "value": "EXCHANGE_2",
+                      "description": "default EXCHANGE_2"
+                    }
+                  ]
+                },
+                "description": "Current leverage for a symbol.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Futures wallet balance",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/walletBalance",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "walletBalance"
+                  ]
+                },
+                "description": "Futures wallet balance.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Place order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/order",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "order"
+                  ]
+                },
+                "description": "Step 4. Required: symbol, side (Buy|Sell), orderType (Market|Limit), qty. Optional: price, positionIdx (0/1/2), timeInForce (GTC|IOC|FOK), orderLinkId.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"symbol\": \"BTCUSDT\",\n  \"side\": \"Buy\",\n  \"orderType\": \"Limit\",\n  \"qty\": \"0.001\",\n  \"price\": \"60000\",\n  \"positionIdx\": 0,\n  \"timeInForce\": \"GTC\",\n  \"category\": \"linear\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Set TP/SL",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/tpsl",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "tpsl"
+                  ]
+                },
+                "description": "Step 5: take-profit / stop-loss on a position.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"symbol\": \"BTCUSDT\",\n  \"positionIdx\": 0,\n  \"tpslMode\": \"Full\",\n  \"takeProfit\": \"70000\",\n  \"stopLoss\": \"55000\",\n  \"tpTriggerBy\": \"LastPrice\",\n  \"slTriggerBy\": \"LastPrice\",\n  \"tpOrderType\": \"Market\",\n  \"slOrderType\": \"Market\",\n  \"category\": \"linear\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Close position",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/close",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "close"
+                  ]
+                },
+                "description": "Places a reduce-only Market IOC order. side = Sell to close a long, Buy to close a short.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"symbol\": \"BTCUSDT\",\n  \"side\": \"Sell\",\n  \"qty\": \"0.001\",\n  \"category\": \"linear\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Cancel order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/cancel",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "cancel"
+                  ]
+                },
+                "description": "Requires symbol and orderId or orderLinkId.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"symbol\": \"BTCUSDT\",\n  \"orderId\": \"{{futuresOrderId}}\",\n  \"category\": \"linear\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Open positions",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/positions?category=linear&symbol=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "positions"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "linear"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Tab: open positions.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Open orders",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/open-orders?category=linear&symbol=&orderStatus=New,PartiallyFilled",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "open-orders"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "linear"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "orderStatus",
+                      "value": "New,PartiallyFilled"
+                    }
+                  ]
+                },
+                "description": "Tab: open orders (New, PartiallyFilled).\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Trade history",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/trade-history?category=linear&symbol=&orderId=&orderLinkId=&limit=50",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "trade-history"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "linear"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "orderId",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "orderLinkId",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "50"
+                    }
+                  ]
+                },
+                "description": "Tab: executions.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Order history",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/order-history?category=linear&symbol=&limit=50",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "order-history"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "linear"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "50"
+                    }
+                  ]
+                },
+                "description": "Tab: all orders.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Order details",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/spot/futures/order?category=linear&symbol={{futuresSymbol}}&orderId={{futuresOrderId}}&orderLinkId=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "spot",
+                    "futures",
+                    "order"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "linear"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "{{futuresSymbol}}"
+                    },
+                    {
+                      "key": "orderId",
+                      "value": "{{futuresOrderId}}"
+                    },
+                    {
+                      "key": "orderLinkId",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "One order by orderId or orderLinkId.\n\nRuns against the CoinSwitch DMA master API keys (no per-user auth on this route). `category` defaults to `linear`.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Futures & Options - Pi42 (/api/fno)",
+      "description": "INR-margined futures and options through Pi42.",
+      "item": [
+        {
+          "name": "Public market data",
+          "description": "",
+          "item": [
+            {
+              "name": "Exchange info",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/exchange-info?market=INR&pair=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "exchange-info"
+                  ],
+                  "query": [
+                    {
+                      "key": "market",
+                      "value": "INR",
+                      "description": "default INR"
+                    },
+                    {
+                      "key": "pair",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Contracts and trading rules.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Klines",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/klines?priceType=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "klines"
+                  ],
+                  "query": [
+                    {
+                      "key": "priceType",
+                      "value": "",
+                      "description": "optional, e.g. LAST_PRICE / MARK_PRICE",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Candles. `pair` and `interval` are required.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pair\": \"{{fnoSymbol}}\",\n  \"interval\": \"1h\",\n  \"startTime\": null,\n  \"endTime\": null,\n  \"limit\": 100\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Market depth",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/market-depth/:contractPair",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "market-depth",
+                    ":contractPair"
+                  ],
+                  "variable": [
+                    {
+                      "key": "contractPair",
+                      "value": "{{fnoSymbol}}",
+                      "description": "e.g. BTCINR"
+                    }
+                  ]
+                },
+                "description": "Order book for a contract.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Aggregated trades",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/agg-trade/:contractPair",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "agg-trade",
+                    ":contractPair"
+                  ],
+                  "variable": [
+                    {
+                      "key": "contractPair",
+                      "value": "{{fnoSymbol}}",
+                      "description": "e.g. BTCINR"
+                    }
+                  ]
+                },
+                "description": "Recent aggregated trades.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Ticker 24h",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/ticker24Hr/:contractPair",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "ticker24Hr",
+                    ":contractPair"
+                  ],
+                  "variable": [
+                    {
+                      "key": "contractPair",
+                      "value": "{{fnoSymbol}}",
+                      "description": "e.g. BTCINR"
+                    }
+                  ]
+                },
+                "description": "24h ticker.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "User account linking",
+          "description": "Account linking and lookup. These routes take the user id as a parameter and have no token auth.",
+          "item": [
+            {
+              "name": "Link user futures account",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/link-user-futures-account",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "link-user-futures-account"
+                  ]
+                },
+                "description": "Registers a Platinx user with Pi42 (no token auth on this route).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"user\": \"{{platinxUserId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Create Pi42 user account",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/create-user?id={{platinxUserId}}",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "create-user"
+                  ],
+                  "query": [
+                    {
+                      "key": "id",
+                      "value": "{{platinxUserId}}",
+                      "description": "Platinx user id"
+                    }
+                  ]
+                },
+                "description": "Creates the Pi42 account for a Platinx user id.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Pi42 user",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/get-user?refId={{pi42RefId}}",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "get-user"
+                  ],
+                  "query": [
+                    {
+                      "key": "refId",
+                      "value": "{{pi42RefId}}"
+                    }
+                  ]
+                },
+                "description": "Pi42 user by refId.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "User meta",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/user-meta?userId={{pi42UserId}}&accountId={{pi42AccountId}}",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "user-meta"
+                  ],
+                  "query": [
+                    {
+                      "key": "userId",
+                      "value": "{{pi42UserId}}"
+                    },
+                    {
+                      "key": "accountId",
+                      "value": "{{pi42AccountId}}"
+                    }
+                  ]
+                },
+                "description": "Leverage preference and auto top-up settings.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Account by user",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/user-data?user={{platinxUserId}}",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "user-data"
+                  ],
+                  "query": [
+                    {
+                      "key": "user",
+                      "value": "{{platinxUserId}}"
+                    }
+                  ]
+                },
+                "description": "Stored futures account for a Platinx user.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Wallet",
+          "description": "",
+          "item": [
+            {
+              "name": "Deposit INR",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/deposit-inr",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "deposit-inr"
+                  ]
+                },
+                "description": "Main wallet \u2192 futures wallet.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 100\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Withdraw INR",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/withdraw-inr",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "withdraw-inr"
+                  ]
+                },
+                "description": "Futures wallet \u2192 main wallet.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 100\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Deposit / withdraw history (Pi42)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/deposit-withdraw-history",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "deposit-withdraw-history"
+                  ]
+                },
+                "description": "History fetched live from Pi42.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"page\": 1,\n  \"pageSize\": 100,\n  \"type\": \"DEPOSIT\",\n  \"from\": null,\n  \"to\": null,\n  \"marginAsset\": \"INR\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Wallet history (DB)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/wallet-history",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "wallet-history"
+                  ]
+                },
+                "description": "History from the database. type: DEPOSIT | WITHDRAWAL.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"page\": 1,\n  \"limit\": 20,\n  \"type\": \"DEPOSIT\",\n  \"from\": null,\n  \"to\": null,\n  \"marginAsset\": \"INR\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Futures wallet details",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/futures-wallet/details?marginAsset=INR",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "futures-wallet",
+                    "details"
+                  ],
+                  "query": [
+                    {
+                      "key": "marginAsset",
+                      "value": "INR"
+                    }
+                  ]
+                },
+                "description": "Balance, margin and PnL.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Transactions",
+          "description": "",
+          "item": [
+            {
+              "name": "Transaction history",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/transaction-history?startTimestamp=&endTimestamp=&sortOrder=desc&pageSize=100&tradeId=&positionId=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "transaction-history"
+                  ],
+                  "query": [
+                    {
+                      "key": "startTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "endTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "100"
+                    },
+                    {
+                      "key": "tradeId",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "positionId",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Ledger from Pi42.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Transaction history sync",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/transaction-history-sync?id=&sortOrder=desc&pageSize=100&tradeId=&positionId=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "transaction-history-sync"
+                  ],
+                  "query": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "cursor (optional)",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "100"
+                    },
+                    {
+                      "key": "tradeId",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "positionId",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Cursor-based sync into the DB.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Transaction by id",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/transaction-history-by-id?id=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "transaction-history-by-id"
+                  ],
+                  "query": [
+                    {
+                      "key": "id",
+                      "value": ""
+                    }
+                  ]
+                },
+                "description": "One transaction.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Orders",
+          "description": "",
+          "item": [
+            {
+              "name": "Place order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/place-order",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "place-order"
+                  ]
+                },
+                "description": "placeType: ORDER_FORM | POSITION. type: MARKET | LIMIT (ORDER_FORM) or MARKET | STOP_MARKET | LIMIT (POSITION). positionId is needed for POSITION.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"placeType\": \"ORDER_FORM\",\n  \"symbol\": \"{{fnoSymbol}}\",\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"quantity\": 0.002,\n  \"price\": 5000000,\n  \"reduceOnly\": false,\n  \"stopLossPrice\": null,\n  \"takeProfitPrice\": null,\n  \"marginAsset\": \"INR\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Place order with leverage",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/place-order-with-leverage",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "place-order-with-leverage"
+                  ]
+                },
+                "description": "Same as place order, but sets leverage first. stopPrice is used for STOP_MARKET / STOP_LIMIT.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"placeType\": \"ORDER_FORM\",\n  \"symbol\": \"{{fnoSymbol}}\",\n  \"side\": \"BUY\",\n  \"type\": \"MARKET\",\n  \"quantity\": 0.002,\n  \"leverage\": 10,\n  \"reduceOnly\": false,\n  \"marginAsset\": \"INR\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Order by clientOrderId",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/order-by-client-order-id?clientOrderId={{clientOrderId}}",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "order-by-client-order-id"
+                  ],
+                  "query": [
+                    {
+                      "key": "clientOrderId",
+                      "value": "{{clientOrderId}}"
+                    }
+                  ]
+                },
+                "description": "One order.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Multiple orders by clientOrderId",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/order/get-multiple",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "order",
+                    "get-multiple"
+                  ]
+                },
+                "description": "Several orders.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"clientOrderIds\": [\n    \"{{clientOrderId}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Open orders",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/open-orders?startTimestamp=&endTimestamp=&sortOrder=desc&pageSize=50",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "open-orders"
+                  ],
+                  "query": [
+                    {
+                      "key": "startTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "endTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "50"
+                    }
+                  ]
+                },
+                "description": "Open orders.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Edit order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/edit-order",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "edit-order"
+                  ]
+                },
+                "description": "type: LIMIT | STOP_LIMIT | STOP_MARKET.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"clientOrderId\": \"{{clientOrderId}}\",\n  \"type\": \"LIMIT\",\n  \"quantity\": 0.002,\n  \"price\": 5100000,\n  \"stopPrice\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Cancel order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/delete-order",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "delete-order"
+                  ]
+                },
+                "description": "Cancel one order.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"clientOrderId\": \"{{clientOrderId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Cancel all orders",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/cancel-all-orders",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "cancel-all-orders"
+                  ]
+                },
+                "description": "Cancel all, optionally filtered.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"symbols\": [\n    \"{{fnoSymbol}}\"\n  ],\n  \"baseAsset\": null,\n  \"marginAsset\": \"INR\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Positions",
+          "description": "",
+          "item": [
+            {
+              "name": "Positions",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/positions?positionStatus=OPEN&startTimestamp=&endTimestamp=&sortOrder=desc&pageSize=100",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "positions"
+                  ],
+                  "query": [
+                    {
+                      "key": "positionStatus",
+                      "value": "OPEN"
+                    },
+                    {
+                      "key": "startTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "endTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "100"
+                    }
+                  ]
+                },
+                "description": "positionStatus: OPEN | CLOSED | LIQUIDATED.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Position by id",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/positions-by-id?positionId={{positionId}}",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "positions-by-id"
+                  ],
+                  "query": [
+                    {
+                      "key": "positionId",
+                      "value": "{{positionId}}"
+                    }
+                  ]
+                },
+                "description": "One position.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Positions history",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/positions/history?startTimestamp=&endTimestamp=&sortOrder=desc&pageSize=50&symbol=&status=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "positions",
+                    "history"
+                  ],
+                  "query": [
+                    {
+                      "key": "startTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "endTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "50"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Closed positions. `status` may be repeated.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Close all positions",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/positions/close-all-positions?marginAsset=INR",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "positions",
+                    "close-all-positions"
+                  ],
+                  "query": [
+                    {
+                      "key": "marginAsset",
+                      "value": "INR"
+                    }
+                  ]
+                },
+                "description": "\u26a0\ufe0f Closes every open position (GET route with side effects).\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Multiple positions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/positions/get-multiple",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "positions",
+                    "get-multiple"
+                  ]
+                },
+                "description": "Several positions.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"positionIds\": [\n    \"{{positionId}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Set auto top-up (position)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/positions/auto-top-up",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "positions",
+                    "auto-top-up"
+                  ]
+                },
+                "description": "Auto top-up for one position.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"positionId\": \"{{positionId}}\",\n  \"autoTopUp\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Set auto top-up preference",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/positions/set-auto-top-up-prefernce",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "positions",
+                    "set-auto-top-up-prefernce"
+                  ]
+                },
+                "description": "Default auto top-up for new positions (path spelling 'prefernce' is as in code).\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"autoTopUp\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Reverse position",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/positions/reverse-position",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "positions",
+                    "reverse-position"
+                  ]
+                },
+                "description": "Flip a position's side.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"positionId\": \"{{positionId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Trades, margin & leverage",
+          "description": "",
+          "item": [
+            {
+              "name": "Trade history",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/trade-history?startTimestamp=&endTimestamp=&sortOrder=desc&pageSize=100",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "trade-history"
+                  ],
+                  "query": [
+                    {
+                      "key": "startTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "endTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "100"
+                    }
+                  ]
+                },
+                "description": "Fills from Pi42.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Trade history sync",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/trade-history-sync?id=&sortOrder=desc&pageSize=100",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "trade-history-sync"
+                  ],
+                  "query": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "cursor (optional)",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "100"
+                    }
+                  ]
+                },
+                "description": "Cursor-based sync into the DB.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Trade by id",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/trade-history-by-id?id=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "trade-history-by-id"
+                  ],
+                  "query": [
+                    {
+                      "key": "id",
+                      "value": ""
+                    }
+                  ]
+                },
+                "description": "One trade.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Trades by position (DB)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/trades-by-position?positionId={{positionId}}&side=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "trades-by-position"
+                  ],
+                  "query": [
+                    {
+                      "key": "positionId",
+                      "value": "{{positionId}}"
+                    },
+                    {
+                      "key": "side",
+                      "value": "",
+                      "description": "BUY | SELL (optional)",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Trades of one position.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Margin history sync",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/margin-history-sync?id=&pageSize=100&symbol=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "margin-history-sync"
+                  ],
+                  "query": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "cursor (optional)",
+                      "disabled": true
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "100"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Margin changes, cursor-based.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Update leverage",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/leverage/update",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "leverage",
+                    "update"
+                  ]
+                },
+                "description": "Set leverage on a contract.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"contractName\": \"{{fnoSymbol}}\",\n  \"leverage\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Pair by name",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/pair-by-name?name={{fnoSymbol}}",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "pair-by-name"
+                  ],
+                  "query": [
+                    {
+                      "key": "name",
+                      "value": "{{fnoSymbol}}"
+                    }
+                  ]
+                },
+                "description": "Pair config.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Pi42 Options - public",
+          "description": "",
+          "item": [
+            {
+              "name": "Base pairs",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/base-pairs",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "base-pairs"
+                  ]
+                },
+                "description": "Options underlyings.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delivery times",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/delivery-times?baseCoin=BTC&quoteCoin=USDT",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "delivery-times"
+                  ],
+                  "query": [
+                    {
+                      "key": "baseCoin",
+                      "value": "BTC"
+                    },
+                    {
+                      "key": "quoteCoin",
+                      "value": "USDT",
+                      "description": "default USDT"
+                    }
+                  ]
+                },
+                "description": "Expiries for an underlying.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Instrument info",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/instrument-info?baseCoin=BTC&quoteCoin=USDT&deliveryTime=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "instrument-info"
+                  ],
+                  "query": [
+                    {
+                      "key": "baseCoin",
+                      "value": "BTC"
+                    },
+                    {
+                      "key": "quoteCoin",
+                      "value": "USDT"
+                    },
+                    {
+                      "key": "deliveryTime",
+                      "value": "",
+                      "description": "from delivery-times"
+                    }
+                  ]
+                },
+                "description": "Option chain for an expiry.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Instrument info by symbols",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/instrument-info-symbol",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "instrument-info-symbol"
+                  ]
+                },
+                "description": "Instruments by symbol list.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"symbols\": [\n    \"{{pi42OptionSymbol}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Meta (conversion rate)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/meta",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "meta"
+                  ]
+                },
+                "description": "USDT/INR conversion rate.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Order book",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/order-book?symbol={{pi42OptionSymbol}}",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "order-book"
+                  ],
+                  "query": [
+                    {
+                      "key": "symbol",
+                      "value": "{{pi42OptionSymbol}}"
+                    }
+                  ]
+                },
+                "description": "Order book for an option.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Recent trades",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/recent-trades?symbol={{pi42OptionSymbol}}",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "recent-trades"
+                  ],
+                  "query": [
+                    {
+                      "key": "symbol",
+                      "value": "{{pi42OptionSymbol}}"
+                    }
+                  ]
+                },
+                "description": "Recent trades for an option.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Pi42 Options - user",
+          "description": "",
+          "item": [
+            {
+              "name": "Create options account",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/create-options-account",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "create-options-account"
+                  ]
+                },
+                "description": "Creates the Pi42 options account. The controller still requires `user` in the body.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"user\": \"{{platinxUserId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Transfer balance",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/wallet/transfer-balance",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "wallet",
+                    "transfer-balance"
+                  ]
+                },
+                "description": "Move funds between wallets (from, to, amount required).\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"from\": \"FUTURES\",\n  \"to\": \"OPTIONS\",\n  \"amount\": 100\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Options wallet details",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/wallet/details?marginAsset=INR",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "wallet",
+                    "details"
+                  ],
+                  "query": [
+                    {
+                      "key": "marginAsset",
+                      "value": "INR"
+                    }
+                  ]
+                },
+                "description": "Options wallet balance.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Place options order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/place-order",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "place-order"
+                  ]
+                },
+                "description": "placeType: ORDER_FORM | POSITION. For POSITION: positionId, side and quantity are required.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"placeType\": \"ORDER_FORM\",\n  \"symbol\": \"{{pi42OptionSymbol}}\",\n  \"type\": \"LIMIT\",\n  \"side\": \"BUY\",\n  \"quantity\": 0.01,\n  \"price\": 100\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Open options orders",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/open-orders?startTimestamp=&endTimestamp=&sortOrder=desc&pageSize=50&symbol=&id=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "open-orders"
+                  ],
+                  "query": [
+                    {
+                      "key": "startTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "endTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "50"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "cursor (optional)",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Open orders.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Options order history",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/order-history?startTimestamp=&endTimestamp=&sortOrder=desc&pageSize=50&symbol=&id=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "order-history"
+                  ],
+                  "query": [
+                    {
+                      "key": "startTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "endTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "50"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "cursor (optional)",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Order history.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Options order details",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/order-details?clientOrderId={{clientOrderId}}",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "order-details"
+                  ],
+                  "query": [
+                    {
+                      "key": "clientOrderId",
+                      "value": "{{clientOrderId}}"
+                    }
+                  ]
+                },
+                "description": "One order.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Options order by refId",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/order/ref-id?refId=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "order",
+                    "ref-id"
+                  ],
+                  "query": [
+                    {
+                      "key": "refId",
+                      "value": ""
+                    }
+                  ]
+                },
+                "description": "Order by refId.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Edit options order",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/edit-order",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "edit-order"
+                  ]
+                },
+                "description": "Change quantity / price.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"clientOrderId\": \"{{clientOrderId}}\",\n  \"orderId\": \"\",\n  \"quantity\": 0.01,\n  \"price\": 110\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete options order",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/delete-order",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "delete-order"
+                  ]
+                },
+                "description": "Cancel one order (JSON body on DELETE).\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"clientOrderId\": \"{{clientOrderId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete all options orders",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/delete-all-orders",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "delete-all-orders"
+                  ]
+                },
+                "description": "Cancel all orders.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Open options positions",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/open-positions?startTimestamp=&endTimestamp=&sortOrder=desc&pageSize=50&symbol=&id=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "open-positions"
+                  ],
+                  "query": [
+                    {
+                      "key": "startTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "endTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "50"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "cursor (optional)",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Open positions.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            },
+            {
+              "name": "Options position history",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl_te_platinx}}/api/fno/options/position-history?startTimestamp=&endTimestamp=&sortOrder=desc&pageSize=50&symbol=&id=",
+                  "host": [
+                    "{{baseUrl_te_platinx}}"
+                  ],
+                  "path": [
+                    "api",
+                    "fno",
+                    "options",
+                    "position-history"
+                  ],
+                  "query": [
+                    {
+                      "key": "startTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "endTimestamp",
+                      "value": "",
+                      "description": "epoch ms",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "50"
+                    },
+                    {
+                      "key": "symbol",
+                      "value": "",
+                      "description": "optional",
+                      "disabled": true
+                    },
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "cursor (optional)",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Closed positions.\n\n**Auth:** Bearer access token (`{{accessToken}}`) \u2014 the account is resolved from the token's user id."
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Options - CoinSwitch B2B (/api/options, /api/admin/options)",
+      "description": "CoinSwitch Options (B2B master/subaccount) integration.\n\nWhile the server runs with CS_OPTIONS_DRY_RUN unset or true, nothing is sent to CoinSwitch: responses carry `dryRun: true` and the signed request that would have been sent.\n\nUser routes use a Platinx JWT (`userToken`). Admin routes use the `client-secret` header (`adminSecret`).\n\nRealtime: connect a websocket to `{{optionsSocketUrl}}/?token={{userToken}}`. Channels: options.order, options.trade, options.position, options.wallet.",
+      "item": [
+        {
+          "name": "User",
+          "description": "Mounted at /api/options. Bearer token. Every route except /account needs an existing options subaccount (else 404).",
+          "item": [
+            {
+              "name": "User - Account",
+              "item": [
+                {
+                  "name": "Get my options account",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/account",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "account"
+                      ]
+                    },
+                    "description": "Returns exists / canCreate so the UI can show a 'Create options account' button."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Create my options account",
+                  "request": {
+                    "method": "POST",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/account",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "account"
+                      ]
+                    },
+                    "description": "Creates a CoinSwitch subaccount for the logged-in user if it does not exist."
+                  },
+                  "response": []
+                }
+              ]
+            },
+            {
+              "name": "User - Wallet",
+              "item": [
+                {
+                  "name": "Deposit to options (main wallet -> subaccount)",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"amount\": 10\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/wallet/deposit",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "wallet",
+                        "deposit"
+                      ]
+                    },
+                    "description": "amount is in USDT. INR = amount x USDT/INR rate is debited from the Platinx main wallet."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Withdraw from options (subaccount -> main wallet)",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"amount\": 5\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/wallet/withdraw",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "wallet",
+                        "withdraw"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Balance (stored)",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/wallet/balance",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "wallet",
+                        "balance"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Balance (live from CoinSwitch)",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/wallet/balance?live=true",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "wallet",
+                        "balance"
+                      ],
+                      "query": [
+                        {
+                          "key": "live",
+                          "value": "true"
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "USDT/INR rate",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/wallet/rate",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "wallet",
+                        "rate"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Transactions",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/wallet/transactions?page=1&limit=30",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "wallet",
+                        "transactions"
+                      ],
+                      "query": [
+                        {
+                          "key": "type",
+                          "value": "DEPOSIT",
+                          "disabled": true
+                        },
+                        {
+                          "key": "status",
+                          "value": "SUCCESS",
+                          "disabled": true
+                        },
+                        {
+                          "key": "page",
+                          "value": "1"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "30"
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Portfolio",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/portfolio",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "portfolio"
+                      ]
+                    }
+                  },
+                  "response": []
+                }
+              ]
+            },
+            {
+              "name": "User - Orders",
+              "item": [
+                {
+                  "name": "Place order - Limit Buy",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"symbol\": \"{{csOptionSymbol}}\",\n  \"side\": \"Buy\",\n  \"orderType\": \"Limit\",\n  \"qty\": \"0.01\",\n  \"price\": \"100\",\n  \"timeInForce\": \"GTC\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/orders",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "orders"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Place order - Market Sell (reduce only)",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"symbol\": \"{{csOptionSymbol}}\",\n  \"side\": \"Sell\",\n  \"orderType\": \"Market\",\n  \"qty\": \"0.01\",\n  \"reduceOnly\": true\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/orders",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "orders"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Modify order",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"orderLinkId\": \"{{orderLinkId}}\",\n  \"price\": \"105\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/orders",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "orders"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Cancel order",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"orderLinkId\": \"{{orderLinkId}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/orders/cancel",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "orders",
+                        "cancel"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Cancel all orders",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"baseCoin\": \"BTC\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/orders/cancel-all",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "orders",
+                        "cancel-all"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "List open orders",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/orders?status=open&page=1&limit=30",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "orders"
+                      ],
+                      "query": [
+                        {
+                          "key": "status",
+                          "value": "open"
+                        },
+                        {
+                          "key": "page",
+                          "value": "1"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "30"
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "List order history",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/orders?status=closed",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "orders"
+                      ],
+                      "query": [
+                        {
+                          "key": "status",
+                          "value": "closed"
+                        },
+                        {
+                          "key": "symbol",
+                          "value": "{{csOptionSymbol}}",
+                          "disabled": true
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Get order",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/orders/detail?orderLinkId={{orderLinkId}}&refresh=false",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "orders",
+                        "detail"
+                      ],
+                      "query": [
+                        {
+                          "key": "orderLinkId",
+                          "value": "{{orderLinkId}}"
+                        },
+                        {
+                          "key": "refresh",
+                          "value": "false",
+                          "description": "true = fetch latest from CoinSwitch"
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Sync orders from CoinSwitch",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"includeHistory\": true\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/orders/sync",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "orders",
+                        "sync"
+                      ]
+                    }
+                  },
+                  "response": []
+                }
+              ]
+            },
+            {
+              "name": "User - Trades & Positions",
+              "item": [
+                {
+                  "name": "List trades",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/trades?page=1",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "trades"
+                      ],
+                      "query": [
+                        {
+                          "key": "symbol",
+                          "value": "{{csOptionSymbol}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "page",
+                          "value": "1"
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Sync trades from CoinSwitch",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/trades/sync",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "trades",
+                        "sync"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "List open positions",
+                  "request": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/options/positions?status=OPEN&refresh=false",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "options",
+                        "positions"
+                      ],
+                      "query": [
+                        {
+                          "key": "status",
+                          "value": "OPEN"
+                        },
+                        {
+                          "key": "refresh",
+                          "value": "false"
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Admin",
+          "description": "Mounted at /api/admin/options. Sends `client-secret` and `x-admin-id` headers. Note: verifyOptionsAdmin currently only records `x-admin-id` and does not check the secret.",
+          "item": [
+            {
+              "name": "Admin - Subaccounts",
+              "item": [
+                {
+                  "name": "List CoinSwitch subaccounts (+ linked users)",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "client-secret",
+                        "value": "{{adminSecret}}"
+                      },
+                      {
+                        "key": "x-admin-id",
+                        "value": "{{adminId}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/admin/options/subaccounts",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "options",
+                        "subaccounts"
+                      ],
+                      "query": [
+                        {
+                          "key": "linked",
+                          "value": "false",
+                          "description": "true | false",
+                          "disabled": true
+                        },
+                        {
+                          "key": "status",
+                          "value": "active",
+                          "description": "active | disabled",
+                          "disabled": true
+                        }
+                      ]
+                    },
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "List linked subaccounts (DB)",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "client-secret",
+                        "value": "{{adminSecret}}"
+                      },
+                      {
+                        "key": "x-admin-id",
+                        "value": "{{adminId}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/admin/options/subaccounts/linked?page=1",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "options",
+                        "subaccounts",
+                        "linked"
+                      ],
+                      "query": [
+                        {
+                          "key": "user",
+                          "value": "{{platinxUserId}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "page",
+                          "value": "1"
+                        }
+                      ]
+                    },
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Link user with subaccount",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "client-secret",
+                        "value": "{{adminSecret}}"
+                      },
+                      {
+                        "key": "x-admin-id",
+                        "value": "{{adminId}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"user\": \"{{platinxUserId}}\",\n  \"subaccountId\": \"{{subaccountId}}\",\n  \"apiKey\": \"<subaccount api_key>\",\n  \"apiSecret\": \"<subaccount api_secret>\",\n  \"force\": false\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/admin/options/subaccounts/link",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "options",
+                        "subaccounts",
+                        "link"
+                      ]
+                    },
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Unlink user",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "client-secret",
+                        "value": "{{adminSecret}}"
+                      },
+                      {
+                        "key": "x-admin-id",
+                        "value": "{{adminId}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"user\": \"{{platinxUserId}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/admin/options/subaccounts/unlink",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "options",
+                        "subaccounts",
+                        "unlink"
+                      ]
+                    },
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Create subaccount for user",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "client-secret",
+                        "value": "{{adminSecret}}"
+                      },
+                      {
+                        "key": "x-admin-id",
+                        "value": "{{adminId}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"user\": \"{{platinxUserId}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/admin/options/subaccounts/create-for-user",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "options",
+                        "subaccounts",
+                        "create-for-user"
+                      ]
+                    },
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Disable subaccount (irreversible)",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "client-secret",
+                        "value": "{{adminSecret}}"
+                      },
+                      {
+                        "key": "x-admin-id",
+                        "value": "{{adminId}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"user\": \"{{platinxUserId}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/admin/options/subaccounts/disable",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "options",
+                        "subaccounts",
+                        "disable"
+                      ]
+                    },
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "response": []
+                }
+              ]
+            },
+            {
+              "name": "Admin - Balances & Treasury",
+              "item": [
+                {
+                  "name": "Master balance",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "client-secret",
+                        "value": "{{adminSecret}}"
+                      },
+                      {
+                        "key": "x-admin-id",
+                        "value": "{{adminId}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/admin/options/balance/master",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "options",
+                        "balance",
+                        "master"
+                      ]
+                    },
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Subaccount balance",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "client-secret",
+                        "value": "{{adminSecret}}"
+                      },
+                      {
+                        "key": "x-admin-id",
+                        "value": "{{adminId}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/admin/options/balance/subaccount?subaccountId={{subaccountId}}",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "options",
+                        "balance",
+                        "subaccount"
+                      ],
+                      "query": [
+                        {
+                          "key": "subaccountId",
+                          "value": "{{subaccountId}}"
+                        }
+                      ]
+                    },
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Consolidated balance",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "client-secret",
+                        "value": "{{adminSecret}}"
+                      },
+                      {
+                        "key": "x-admin-id",
+                        "value": "{{adminId}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/admin/options/balance/consolidated",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "options",
+                        "balance",
+                        "consolidated"
+                      ]
+                    },
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Fund master from main book",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "client-secret",
+                        "value": "{{adminSecret}}"
+                      },
+                      {
+                        "key": "x-admin-id",
+                        "value": "{{adminId}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"direction\": \"IN\",\n  \"amount\": 100,\n  \"masterSubaccountId\": \"{{masterSubaccountId}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/admin/options/master/fund",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "options",
+                        "master",
+                        "fund"
+                      ]
+                    },
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Transfers needing reconciliation",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "client-secret",
+                        "value": "{{adminSecret}}"
+                      },
+                      {
+                        "key": "x-admin-id",
+                        "value": "{{adminId}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/admin/options/transactions/reconciliation",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "options",
+                        "transactions",
+                        "reconciliation"
+                      ]
+                    },
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Realtime stream status",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "client-secret",
+                        "value": "{{adminSecret}}"
+                      },
+                      {
+                        "key": "x-admin-id",
+                        "value": "{{adminId}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl_te_platinx}}/api/admin/options/stream/status",
+                      "host": [
+                        "{{baseUrl_te_platinx}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "options",
+                        "stream",
+                        "status"
+                      ]
+                    },
+                    "auth": {
+                      "type": "noauth"
+                    }
+                  },
+                  "response": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "WebSocket",
+      "description": "Postman's v2.1 collection format cannot hold WebSocket requests, so this folder documents each socket. Open them via **New \u2192 WebSocket** with the URLs below; the environment variables resolve there too.",
+      "item": [
+        {
+          "name": "Main socket (REST host)",
+          "description": "**URL:** `{{wsUrl_te_platinx}}` (same host and port as the REST API)\n\nPlain `ws` server (src/services/webSocketService.js) attached to the HTTP server. It accepts every upgrade without authentication.\n\n**Status:** connect-only. Nothing in the codebase calls `broadcastToClients()` today, so clients receive no messages yet. When it is used, messages are JSON: `JSON.stringify(message)`.\n\n**Try it in Postman:** New \u2192 WebSocket \u2192 paste `{{wsUrl_te_platinx}}` \u2192 Connect (select the environment first).",
+          "item": []
+        },
+        {
+          "name": "Options user socket (port 3536)",
+          "description": "**URL:** `{{wsUrl_options}}/?token={{accessToken}}`\n(or send header `Authorization: Bearer {{accessToken}}`)\n\nSeparate `ws` server on port `CS_OPTIONS_USER_SOCKET_PORT` (default **3536**), enabled only when `CS_OPTIONS_USER_SOCKET_ENABLED=true` (src/services/coinswitchOptions/userSocketService.js). Auth uses the same JWT check as REST; a bad token closes the socket with code **4401 Unauthorized**.\n\nThe stream is push-only. Server heartbeat: protocol ping every 30 s; clients that miss a pong are dropped.\n\n### Client \u2192 server\n```json\n{ \"action\": \"ping\" }\n```\n\u2192 `{ \"channel\": \"pong\", \"ts\": 1733200000000 }`\n\n### Server \u2192 client envelope\n```json\n{ \"channel\": \"<channel>\", \"data\": { }, \"ts\": 1733200000000 }\n```\n\n| channel | when | data |\n|---|---|---|\n| `options.connected` | right after auth | `{ \"user\": \"<userId>\" }` |\n| `options.order` | order update from CoinSwitch NATS | stored order document |\n| `options.trade` | fill | stored trade document |\n| `options.position` | after a fill (live mode only) | array of positions |\n| `options.wallet` | wallet update | raw wallet payload items |\n| `options.raw.<type>` | any other NATS event type | original event `{ type, subject, timestamp, data }` |\n\n**Try it in Postman:** New \u2192 WebSocket \u2192 `{{wsUrl_options}}/?token={{accessToken}}` \u2192 Connect \u2192 send `{\"action\":\"ping\"}`.",
+          "item": []
+        },
+        {
+          "name": "Upstream sockets (server-side, reference only)",
+          "description": "These are outbound connections the server opens itself. Clients cannot connect to them; they are listed so the event flow is documented.\n\n**Pi42 FAWSS** (socket.io client, src/services/pi42SocketService.js) \u2014 `https://pilot-fawss-uds.pi42.com/auth-stream`, authenticated with `SOCKET_COOKIE`. Events handled: `newOrder`, `orderFilled`, `orderPartiallyFilled`, `orderCancelled`, `orderFailed`, `cancelOrderRequestFailed`, `editOrderUpdate`, `newPosition`, `updatePosition`, `closePosition`, `liquidationAlert`, `balanceUpdate`, `marginCallAlert`, `newTrade`. Each one updates orders, positions, trades or wallets in MongoDB.\n\n**CoinSwitch order updates** (socket.io client, src/services/coinswitchSocketService.js) \u2014 `wss://ws.coinswitch.co/orderupdates`, only when `ENABLE_COINSWITCH_ORDER_SOCKET=true`. Emits `FETCH_ORDER_UPDATES` to subscribe and handles `FETCH_ORDER_UPDATES` to sync spot orders.\n\n**CoinSwitch Options NATS** (src/services/coinswitchOptions/natsService.js) \u2014 `CS_OPTIONS_NATS_WS_URL`. Event types `order_updates`, `trade_updates`, `wallet_updates` are stored, then pushed to users over the Options user socket above.",
+          "item": []
+        }
+      ]
+    }
+  ]
+}

@@ -67,15 +67,16 @@ const buildMasterHeaders = (method, fullPath, apiKey, apiSecret) => {
 const buildTradingHeaders = (method, path, query = {}, body = null, apiKey, apiSecret) => {
   if (!apiKey || !apiSecret) throw new Error("Subaccount API credentials are missing");
   const m = method.toUpperCase();
-  const epoch = epochMillis();
-
+  // const epoch = epochMillis();
+  const epoch = epochSeconds(); // CoinSwitch docs say ms, but the example uses seconds
+  
   const qs = new URLSearchParams(query).toString();
   const signingPath = qs ? decodeURIComponent(`${path}?${qs}`) : path;
 
   let message = m + signingPath + epoch;
-  if (body && ["POST", "PUT", "DELETE"].includes(m)) {
-    message += canonicalJson(body);
-  }
+  // if (body && ["POST", "PUT", "DELETE"].includes(m)) {
+  //   message += canonicalJson(body);
+  // }
 
   return {
     "Content-Type": "application/json",
