@@ -521,7 +521,7 @@ exports.getFuturesWalletDetails = catchAsync(async (req, res, next) => {
   }
 
   const endpoint = `/v1/wallet/futures-wallet/details`;
-  const url = `${process.env.PI42_PILOT_BASE_URL}${endpoint}`;
+  const url = `${process.env.PI42_PUBLIC_BASE_URL}${endpoint}`;
 
   // 🔹 headers
   const headers = buildHeaders(
@@ -537,6 +537,7 @@ exports.getFuturesWalletDetails = catchAsync(async (req, res, next) => {
   let response;
 
   try {
+    console.log('url ==== ', url);
     const apiRes = await axios.get(url, {
       headers,
       params,

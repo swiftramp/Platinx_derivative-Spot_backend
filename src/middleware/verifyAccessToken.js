@@ -34,6 +34,7 @@ const verifyAccessToken = (req, res, next) => {
   }
 
   req.userId = String(userId);
+  console.log(`+++######++++ \n \n verifyAccessToken: userId=${req.userId}, token=${token}`);
 
   next();
 };
