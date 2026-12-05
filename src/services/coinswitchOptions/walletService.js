@@ -6,6 +6,9 @@
 // Withdraw: subaccount --TRANSFER_OUT--> master --OUT--> CoinSwitch main book -> Platinx main wallet (credit INR)
 //
 // The Platinx CoinSwitch main book must hold enough USDT to fund deposits.
+//
+// Users send and see INR: `amount` in deposit/withdraw is INR and is converted to USDT at the fixed
+// CS_OPTIONS_CONVERSION_RATE (see ./currency). Values stored in the DB stay in USDT.
 
 const Decimal = require("decimal.js");
 const { v4: uuidv4 } = require("uuid");
@@ -20,8 +23,7 @@ const masterService = require("./masterService");
 const mainWallet = require("./mainWalletClient");
 const { isDryRun } = require("./httpClient");
 const config = require("./config");
-
-let rateCache = { value: null, at: 0 };
+const currency = require("./currency");
 
 const assertTradable = (sub, { allowDisabled = false } = {}) => {
   if (!sub?.subaccountId) throw new AppError("Options subaccount not created yet", 404);
@@ -46,17 +48,16 @@ const parseAmount = (amount) => {
 };
 
 /**
- * Current USDT/INR rate as quoted by CoinSwitch (master balance response). Cached for 60s.
- * Returns null in dry-run mode.
+ * USDT/INR rate used for every options conversion (fixed, from CS_OPTIONS_CONVERSION_RATE).
  */
-const getUsdtInrRate = async () => {
-  if (rateCache.value && Date.now() - rateCache.at < RATE_TTL_MS) return rateCache.value;
-  const res = await masterService.getMasterBalance();
-  if (isDryRun(res)) return null;
-  const rate = res?.data?.usdt_inr_rate;
-  if (!rate || new Decimal(rate).lte(0)) throw new AppError("USDT/INR rate unavailable", 502);
-  rateCache = { value: String(rate), at: Date.now() };
-  return rateCache.value;
+const getUsdtInrRate = async () => currency.getRate().toString();
+
+// User INR amount -> USDT moved on CoinSwitch (rounded down so we never move more than asked)
+const inrAmountToUsdt = (amount) => {
+  const inr = parseAmount(amount);
+  const usdt = currency.inrToUsdt(inr, Decimal.ROUND_DOWN);
+  if (usdt.lte(0)) throw new AppError("amount is too small", 400);
+  return usdt;
 };
 
 const pushStep = (txn, step, ok, detail) => {
@@ -87,7 +88,7 @@ const compensate = async (txn, step, fn) => {
 };
 
 /**
- * Deposit `amount` USDT into the user's options subaccount, paid from their Platinx INR wallet:
+ * Deposit `amount` INR (converted to USDT) into the user's options subaccount, paid from their Platinx INR wallet:
  *   1. debit INR from the Platinx main wallet
  *   2. Platinx CoinSwitch main book --IN--> master          (POST /funds/transfer/master-account)
  *   3. master --TRANSFER_IN--> user's subaccount             (POST /master/transfer)
@@ -96,7 +97,7 @@ const compensate = async (txn, step, fn) => {
  */
 const deposit = async (sub, amount) => {
   assertTradable(sub);
-  const amt = parseAmount(amount);
+  const amt = inrAmountToUsdt(amount);
 
   if (config.dryRun) {
     // Never debit the user's real wallet when CoinSwitch calls are not being sent
@@ -117,8 +118,7 @@ const deposit = async (sub, amount) => {
     };
   }
 
-  // const rate = await getUsdtInrRate();
-  const rate = Decimal(104);
+  const rate = currency.getRate();
   const amountINR = amt.mul(rate).toDecimalPlaces(2, Decimal.ROUND_UP);
 
   const txn = await OptionsTransaction.create({
@@ -129,7 +129,7 @@ const deposit = async (sub, amount) => {
     status: "INITIATED",
     amount: amt.toString(),
     amountINR: amountINR.toString(),
-    usdtInrRate: rate,
+    usdtInrRate: rate.toString(),
     clientTxnId: uuidv4(),
   });
 
@@ -204,7 +204,7 @@ const deposit = async (sub, amount) => {
 };
 
 /**
- * Withdraw `amount` USDT from the options subaccount back to the user's Platinx INR wallet:
+ * Withdraw `amount` INR (converted to USDT) from the options subaccount back to the user's Platinx INR wallet:
  *   1. user's subaccount --TRANSFER_OUT--> master           (POST /master/transfer)
  *   2. master --OUT--> Platinx CoinSwitch main book          (POST /funds/transfer/master-account)
  *   3. credit INR to the Platinx main wallet
@@ -212,7 +212,7 @@ const deposit = async (sub, amount) => {
  */
 const withdraw = async (sub, amount) => {
   assertTradable(sub, { allowDisabled: true });
-  const amt = parseAmount(amount);
+  const amt = inrAmountToUsdt(amount);
 
   if (config.dryRun) {
     const fromSub = await masterService.transfer({
@@ -232,8 +232,7 @@ const withdraw = async (sub, amount) => {
     };
   }
 
-  // const rate = await getUsdtInrRate();
-  const rate = Decimal(104);
+  const rate = currency.getRate();
   const amountINR = amt.mul(rate).toDecimalPlaces(2, Decimal.ROUND_DOWN);
 
   const txn = await OptionsTransaction.create({
@@ -244,7 +243,7 @@ const withdraw = async (sub, amount) => {
     status: "INITIATED",
     amount: amt.toString(),
     amountINR: amountINR.toString(),
-    usdtInrRate: rate,
+    usdtInrRate: rate.toString(),
     clientTxnId: uuidv4(),
   });
 

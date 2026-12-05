@@ -10,6 +10,9 @@ const orderService = require("./orderService");
 const walletService = require("./walletService");
 const positionService = require("./positionService");
 const userSocket = require("./userSocketService");
+const { present, convertRaw } = require("./currency");
+
+// Everything pushed to users is in INR (CoinSwitch sends USDT); channels and shapes are unchanged.
 
 const toItems = (payload) => {
   if (!payload) return [];
@@ -24,7 +27,7 @@ const assetClassOf = (subject = "") => (subject.includes(".options.") ? "options
 const handleOrder = async (sub, items) => {
   for (const item of items) {
     const order = await orderService.upsertOrderFromExchange(sub, item, "NATS");
-    userSocket.pushToUser(sub.user, "options.order", order ? order.toJSON() : item);
+    userSocket.pushToUser(sub.user, "options.order", order ? present.order(order) : convertRaw(item));
   }
   positionService.recomputePortfolio(sub).catch(() => {});
 };
@@ -32,7 +35,7 @@ const handleOrder = async (sub, items) => {
 const handleTrade = async (sub, items) => {
   for (const item of items) {
     const trade = await orderService.upsertTradeFromExchange(sub, item, "NATS");
-    userSocket.pushToUser(sub.user, "options.trade", trade ? trade.toJSON() : item);
+    userSocket.pushToUser(sub.user, "options.trade", trade ? present.trade(trade) : convertRaw(item));
   }
   // A fill changes positions: refresh them in the background (only when live)
   positionService
@@ -41,7 +44,9 @@ const handleTrade = async (sub, items) => {
       if (!r?.dryRun) {
         return positionService
           .listPositions(sub)
-          .then((positions) => userSocket.pushToUser(sub.user, "options.position", positions));
+          .then((positions) =>
+            userSocket.pushToUser(sub.user, "options.position", present.list(present.position, positions))
+          );
       }
       return null;
     })
@@ -49,7 +54,7 @@ const handleTrade = async (sub, items) => {
 };
 
 const handleWallet = async (sub, items) => {
-  userSocket.pushToUser(sub.user, "options.wallet", items);
+  userSocket.pushToUser(sub.user, "options.wallet", convertRaw(items));
   // Wallet payload shape varies; re-read the authoritative balance from the B2B API
   walletService
     .syncBalance(sub)

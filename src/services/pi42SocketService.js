@@ -37,12 +37,12 @@ const connectPi42Socket = () => {
 
     // ❌ CONNECTION ERROR
     socket.on("connect_error", (err) => {
-      console.error("🚨 Socket Connection Error:", err.message);
+      console.error("🚨 PI42 Future's Socket Connection Error:", err.message);
     });
 
     // ❌ DISCONNECT
     socket.on("disconnect", (reason) => {
-      console.log("❌ Socket Disconnected:", reason);
+      console.log("❌ PI42 Future's Socket Disconnected:", reason);
     });
 
     // 🔥 DEBUG ALL EVENTS (VERY IMPORTANT)

@@ -1,6 +1,7 @@
 // services/coinswitchOptions/orderService.js
 // Options orders through the CoinSwitch /v5 trading API, signed with the USER'S subaccount key.
 // Every order is stored locally first (PendingSubmit) so nothing is lost if the call fails.
+// `price` from the user is INR; it is converted to USDT (CoinSwitch's quote currency) before sending.
 
 const Decimal = require("decimal.js");
 const { v4: uuidv4 } = require("uuid");
@@ -10,6 +11,7 @@ const { tradingRequest, isDryRun } = require("./httpClient");
 const { getCredentials } = require("./subAccountService");
 const { parseOptionSymbol } = require("./symbol");
 const config = require("./config");
+const currency = require("./currency");
 
 const PATHS = {
   create: "/v5/order/create",
@@ -40,6 +42,16 @@ const positiveDecimal = (v, field) => {
   }
   if (!d.isFinite() || d.lte(0)) throw new AppError(`${field} must be greater than zero`, 400);
   return d;
+};
+
+/**
+ * User INR limit price -> USDT price for CoinSwitch. Rounding always respects the user's limit:
+ * a Buy is rounded down (never pays more than asked), a Sell up (never sells for less).
+ */
+const inrPriceToUsdt = (inrPrice, side) => {
+  const usdt = currency.inrToUsdt(inrPrice, side === "Sell" ? Decimal.ROUND_UP : Decimal.ROUND_DOWN);
+  if (usdt.lte(0)) throw new AppError("price is too small", 400);
+  return usdt;
 };
 
 const assertCanTrade = (sub) => {
@@ -172,7 +184,7 @@ const placeOrder = async (sub, input) => {
   let price;
   if (orderType === "Limit") {
     if (input.price === undefined && !orderIv) throw new AppError("price is required for Limit orders", 400);
-    if (input.price !== undefined) price = positiveDecimal(input.price, "price");
+    if (input.price !== undefined) price = inrPriceToUsdt(positiveDecimal(input.price, "price"), side);
   }
   if (timeInForce && !TIFS.includes(timeInForce)) {
     throw new AppError(`timeInForce must be one of ${TIFS.join(", ")}`, 400);
@@ -265,7 +277,7 @@ const amendOrder = async (sub, { orderId, orderLinkId, price, qty, orderIv }) =>
   }
 
   const body = { category: config.category, symbol: order.symbol, ...exchangeRef(order) };
-  if (price !== undefined) body.price = positiveDecimal(price, "price").toString();
+  if (price !== undefined) body.price = inrPriceToUsdt(positiveDecimal(price, "price"), order.side).toString();
   if (qty !== undefined) body.qty = positiveDecimal(qty, "qty").toString();
   if (orderIv !== undefined) body.orderIv = String(orderIv);
 

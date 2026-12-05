@@ -10,6 +10,7 @@ const resolveOptionsSubAccount = catchAsync(async (req, res, next) => {
   if (!req.userId) return next(new AppError("user is required", 401));
 
   const sub = await OptionsSubAccount.findOne({ user: String(req.userId), isDeleted: false }).lean();
+  console.log("resolveOptionsSubAccount: subaccount found:", sub);
 
   if (!sub || !sub.subaccountId || !["ACTIVE", "DISABLED"].includes(sub.status)) {
     return next(

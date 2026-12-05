@@ -5,6 +5,7 @@ const { subAccountService } = require("../../services/coinswitchOptions");
 
 // GET /api/options/account  -> tells the frontend whether to show "Create options account"
 exports.getMyAccount = catchAsync(async (req, res) => {
+  console.log("++++++\n\n\ngetMyAccount: req.userId:", req.userId);
   const sub = await subAccountService.getByUser(req.userId);
   respond(res, "Options account status", {
     exists: Boolean(sub && ["ACTIVE", "DISABLED"].includes(sub.status)),

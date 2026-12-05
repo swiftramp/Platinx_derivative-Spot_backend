@@ -576,7 +576,7 @@ exports.getOpenOrders = catchAsync(async (req, res, next) => {
   }
 
   const endpoint = `/v1/order/open-orders`;
-  const url = `${process.env.PI42_PILOT_BASE_URL}${endpoint}`;
+  const url = `${process.env.PI42_PUBLIC_BASE_URL}${endpoint}`;
 
   // 🔹 headers
   const headers = buildHeaders(
@@ -606,7 +606,7 @@ exports.getOpenOrders = catchAsync(async (req, res, next) => {
     response = apiRes.data;
   } catch (err) {
     console.error(
-      "❌ PI42 Open Orders Error:",
+      "--++--++--❌ PI42 Open Orders Error:",
       err?.response?.data || err.message
     );
 

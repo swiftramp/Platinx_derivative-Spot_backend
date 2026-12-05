@@ -32,6 +32,7 @@ const resolvePi42Account = catchAsync(async (req, res, next) => {
     autoTopUpEnabled: account.autoTopUpEnabled,
   };
 
+  console.log("resolvePi42AccountFromToken: pi42Account found:", req.pi42Account);
   next();
 });
 
