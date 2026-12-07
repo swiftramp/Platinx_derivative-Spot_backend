@@ -27,7 +27,7 @@ const getByUser = (user, { withCredentials = false } = {}) => {
 
 const getCredentials = async (subAccountId) => {
   const doc = await OptionsSubAccount.findById(subAccountId).select("+apiKey +apiSecretEnc").lean();
-  console.log("\n\n\n\n+++++++++++getCredentials", doc.apiKey, 'apiSecret : ', decrypt(doc.apiSecretEnc), subAccountId, doc);
+  // console.log("\n\n\n\n+++++++++++getCredentials", doc.apiKey, 'apiSecret : ', decrypt(doc.apiSecretEnc), subAccountId, doc);
   if (!doc?.apiKey || !doc?.apiSecretEnc) {
     throw new AppError("Options subaccount credentials not found", 500);
   }

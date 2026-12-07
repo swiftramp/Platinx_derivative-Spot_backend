@@ -33,7 +33,7 @@ const decrypt = (payload) => {
     throw new Error("Unrecognised encrypted credential format");
   }
   const [, ivHex, tagHex, dataHex] = parts;
-  console.log("\n\n\n\n+++++++++++ while decrypting subaccount keys \n\n ", ivHex, tagHex, dataHex);
+  // console.log("\n\n\n\n+++++++++++ while decrypting subaccount keys \n\n ", ivHex, tagHex, dataHex);
   const decipher = crypto.createDecipheriv(ALGO, getKey(), Buffer.from(ivHex, "hex"));
   decipher.setAuthTag(Buffer.from(tagHex, "hex"));
   return Buffer.concat([decipher.update(Buffer.from(dataHex, "hex")), decipher.final()]).toString("utf8");
