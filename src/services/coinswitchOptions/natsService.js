@@ -13,9 +13,18 @@ const config = require("./config");
 const { buildNatsToken } = require("./auth");
 const { bus, EVENTS } = require("./events");
 const subAccountService = require("./subAccountService");
+const orderService = require("./orderService");
 const eventProcessor = require("./eventProcessor");
 
-const connections = new Map(); // subAccount _id (string) -> { nc, subaccountId, user }
+const RETRY_MIN_MS = 5000;
+const RETRY_MAX_MS = 5 * 60 * 1000;
+const RECONNECT_SYNC_JITTER_MS = 5000;
+
+// subAccount _id (string) -> { sub, nc, attempts, retryTimer, syncTimer }
+// An entry stays here while we WANT the stream; nc is null while connecting or waiting to retry.
+const connections = new Map();
+
+const isCurrent = (key, entry) => connections.get(key) === entry;
 
 const subjectsFor = (id) => [
   `b2b.${id}.options.order_updates`,
@@ -23,24 +32,67 @@ const subjectsFor = (id) => [
   `b2b.${id}.futures.wallet_updates`,
 ];
 
-const connectSubAccount = async (sub) => {
-  const key = String(sub._id);
-  if (connections.has(key)) return connections.get(key);
-  if (!config.natsWsUrl) throw new Error("CS_OPTIONS_NATS_WS_URL is not configured");
+// NATS does not replay events missed while we were offline, so pull them over REST.
+const syncMissedOrders = async (key, entry) => {
+  if (!isCurrent(key, entry)) return;
+  try {
+    await orderService.syncOrders(entry.sub, { includeHistory: true });
+  } catch (e) {
+    console.error(`[options-nats] subaccount ${entry.sub.subaccountId} order sync failed:`, e.message);
+  }
+};
 
-  const { apiKey, apiSecret } = await subAccountService.getCredentials(sub._id);
+// All streams tend to reconnect together: spread the syncs, and collapse repeated reconnects into one.
+const scheduleSync = (key, entry) => {
+  clearTimeout(entry.syncTimer);
+  entry.syncTimer = setTimeout(() => syncMissedOrders(key, entry), Math.random() * RECONNECT_SYNC_JITTER_MS);
+};
 
-  const nc = await wsconnect({
-    servers: config.natsWsUrl,
-    name: `platinx-options-${sub.subaccountId}`,
-    authenticator: tokenAuthenticator(() => buildNatsToken(apiKey, apiSecret)),
-    reconnect: true,
-    maxReconnectAttempts: -1,
-    reconnectTimeWait: 2000,
+const scheduleRetry = (key, entry) => {
+  const delay = Math.min(RETRY_MIN_MS * 2 ** entry.attempts, RETRY_MAX_MS);
+  entry.attempts += 1;
+  clearTimeout(entry.retryTimer);
+  entry.retryTimer = setTimeout(() => openStream(key, entry), delay);
+  console.log(`[options-nats] subaccount ${entry.sub.subaccountId}: retrying in ${delay / 1000}s`);
+};
+
+// Never rejects: a failed attempt is logged and retried until disconnectSubAccount is called.
+const openStream = async (key, entry) => {
+  const { sub } = entry;
+  let nc;
+  try {
+    const { apiKey, apiSecret } = await subAccountService.getCredentials(sub._id);
+    nc = await wsconnect({
+      servers: config.natsWsUrl,
+      name: `platinx-options-${sub.subaccountId}`,
+      authenticator: tokenAuthenticator(() => buildNatsToken(apiKey, apiSecret)),
+      reconnect: true,
+      maxReconnectAttempts: -1,
+      reconnectTimeWait: 2000,
+    });
+  } catch (e) {
+    if (!isCurrent(key, entry)) return;
+    console.error(`[options-nats] subaccount ${sub.subaccountId} connect failed:`, e.message);
+    scheduleRetry(key, entry);
+    return;
+  }
+
+  // Disconnected (or replaced, e.g. new keys) while we were connecting
+  if (!isCurrent(key, entry)) {
+    await nc.close().catch(() => {});
+    return;
+  }
+  entry.nc = nc;
+  entry.attempts = 0;
+
+  nc.closed().then((err) => {
+    console.log(`[options-nats] subaccount ${sub.subaccountId} closed${err ? `: ${err.message}` : ""}`);
+    // Still wanted: the client gave up by itself (e.g. repeated auth errors)
+    if (isCurrent(key, entry)) {
+      entry.nc = null;
+      scheduleRetry(key, entry);
+    }
   });
-
-  const entry = { nc, subaccountId: sub.subaccountId, user: sub.user };
-  connections.set(key, entry);
 
   for (const subject of subjectsFor(sub.subaccountId)) {
     nc.subscribe(subject, {
@@ -66,16 +118,26 @@ const connectSubAccount = async (sub) => {
       if (["disconnect", "reconnect", "error"].includes(s.type)) {
         console.log(`[options-nats] subaccount ${sub.subaccountId}: ${s.type}`);
       }
+      if (s.type === "reconnect") scheduleSync(key, entry);
     }
   })().catch(() => {});
 
-  nc.closed().then((err) => {
-    connections.delete(key);
-    console.log(`[options-nats] subaccount ${sub.subaccountId} closed${err ? `: ${err.message}` : ""}`);
-  });
-
   console.log(`[options-nats] streaming subaccount ${sub.subaccountId} (user ${sub.user})`);
-  return entry;
+
+  // Subscriptions must be active before the sync, or an update in between would be lost
+  nc.flush()
+    .catch(() => {})
+    .then(() => syncMissedOrders(key, entry));
+};
+
+const connectSubAccount = async (sub) => {
+  const key = String(sub._id);
+  if (connections.has(key)) return;
+  if (!config.natsWsUrl) throw new Error("CS_OPTIONS_NATS_WS_URL is not configured");
+
+  const entry = { sub, nc: null, attempts: 0, retryTimer: null, syncTimer: null };
+  connections.set(key, entry);
+  await openStream(key, entry);
 };
 
 const disconnectSubAccount = async (subAccountId) => {
@@ -83,7 +145,9 @@ const disconnectSubAccount = async (subAccountId) => {
   const entry = connections.get(key);
   if (!entry) return;
   connections.delete(key);
-  await entry.nc.drain().catch(() => entry.nc.close());
+  clearTimeout(entry.retryTimer);
+  clearTimeout(entry.syncTimer);
+  if (entry.nc) await entry.nc.drain().catch(() => entry.nc.close());
 };
 
 let started = false;
@@ -120,9 +184,9 @@ const stop = async () => {
 
 const status = () =>
   [...connections.values()].map((c) => ({
-    subaccountId: c.subaccountId,
-    user: c.user,
-    closed: c.nc.isClosed(),
+    subaccountId: c.sub.subaccountId,
+    user: c.sub.user,
+    closed: !c.nc || c.nc.isClosed(), // true while connecting or waiting to retry
   }));
 
 module.exports = { start, stop, status, connectSubAccount, disconnectSubAccount };

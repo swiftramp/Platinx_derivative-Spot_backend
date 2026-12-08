@@ -18,7 +18,7 @@ const connectPi42Socket = () => {
 
     console.log("🔌 Connecting to PI42 FAWSS...");
 
-    socket = io("https://pilot-fawss-uds.pi42.com/auth-stream", {
+    socket = io("https://fawss-uds.pi42.com/auth-stream", {
       // transports: ["websocket"],
       withCredentials: true,
       extraHeaders: {

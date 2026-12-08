@@ -23,6 +23,9 @@ const PATHS = {
   executions: "/v5/execution/list",
 };
 
+// CoinSwitch retCode: order is unknown or no longer open (filled, cancelled, ...)
+const ORDER_NOT_FOUND = 110001;
+
 const SIDES = { BUY: "Buy", SELL: "Sell" };
 const TYPES = { LIMIT: "Limit", MARKET: "Market" };
 const TIFS = ["GTC", "IOC", "FOK", "PostOnly"];
@@ -294,6 +297,22 @@ const amendOrder = async (sub, { orderId, orderLinkId, price, qty, orderIv }) =>
   return { dryRun: false, order, exchange: res?.result };
 };
 
+/**
+ * CoinSwitch says the order isn't open although our DB does: pull its real state (which also
+ * corrects the DB) and report that. Returns the original error if the state can't be determined.
+ */
+const explainMissingOrder = async (sub, order, err) => {
+  try {
+    const { order: latest } = await getOrder(sub, { orderLinkId: order.orderLinkId, refresh: true });
+    if (!OptionsOrder.OPEN_STATUSES.includes(latest.orderStatus)) {
+      return new AppError(`Order is already ${latest.orderStatus} and cannot be cancelled`, 400);
+    }
+  } catch (e) {
+    console.error(`[options] refresh after failed cancel of ${order.orderLinkId} failed:`, e.message);
+  }
+  return err;
+};
+
 const cancelOrder = async (sub, { orderId, orderLinkId }) => {
   const order = await findOwnOrder(sub, { orderId, orderLinkId });
   if (!OptionsOrder.OPEN_STATUSES.includes(order.orderStatus)) {
@@ -301,7 +320,13 @@ const cancelOrder = async (sub, { orderId, orderLinkId }) => {
   }
   const body = { category: config.category, symbol: order.symbol, ...exchangeRef(order) };
   const credentials = await getCredentials(sub._id);
-  const res = await tradingRequest("POST", PATHS.cancel, { body, credentials, context: "Cancel options order" });
+  let res;
+  try {
+    res = await tradingRequest("POST", PATHS.cancel, { body, credentials, context: "Cancel options order" });
+  } catch (err) {
+    if (err.upstreamBody?.retCode === ORDER_NOT_FOUND) throw await explainMissingOrder(sub, order, err);
+    throw err;
+  }
   if (isDryRun(res)) return { dryRun: true, request: res.request };
   return { dryRun: false, order, exchange: res?.result };
 };

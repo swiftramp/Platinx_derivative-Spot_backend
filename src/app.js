@@ -1,78 +1,3 @@
-// const express = require("express");
-// const cookieParser = require("cookie-parser");
-// const cors = require("cors");
-// const morgan = require("morgan");
-// // const cron = require("node-cron");
-
-// const { appRoutes } = require("./routes/appRoutes");
-// const AppError = require("./utils/AppError");
-// const globalErrorHandler = require("./controllers/errorController");
-
-// const app = express();
-
-// //body parser middleware
-// app.use(express.json({ limit: "50mb" }));
-// app.use(express.urlencoded({ limit: "50mb", extended: true }));
-
-// //cors middleware
-// // ====================== CORS - SABSE PEHLE ======================
-// const allowedOrigins = [
-//   "https://teknikoglobal.com",
-//   "https://www.teknikoglobal.com",
-//   "http://teknikoglobal.com",
-//   "http://www.teknikoglobal.com",
-//   "http://localhost:3000",
-//   "http://localhost:5173",
-//   "http://160.187.87.138:860",
-//   "http://127.0.0.1:3000",
-//   "https://trade.platinx.exchange"
-// ];
-
-// app.use(
-//   cors({
-//     origin: function (origin, callback) {
-//       if (!origin || allowedOrigins.includes(origin)) {
-//         callback(null, true);
-//       } else {
-//         console.log("❌ Blocked by CORS: ", origin);
-//         callback(new Error("Not allowed by CORS"));
-//       }
-//     },
-//     credentials: true,
-//     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-//     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept"],
-//     exposedHeaders: ["Content-Length", "X-Request-ID"],
-//   })
-// );
-
-// // Preflight requests ke liye
-// app.options("*", cors());
-// app.use(morgan("dev"));
-
-// //cookie parser middleware
-// app.use(cookieParser());
-
-// // testing middleware
-// // app.use("/", async (req, res, next) => {
-// //   // console.log(req.body);
-// //   next();
-// // });
-
-// //routes
-// appRoutes(app);
-
-// // unhandle route middleware
-// app.use((req, res, next) => {
-//   next(new AppError(`The route ${req.originalUrl} not found on this server`, 404));
-// });
-
-// // global error middleware
-// app.use(globalErrorHandler);
-
-// module.exports = app;
-
-
-
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
@@ -98,7 +23,8 @@ const allowedOrigins = [
   "http://127.0.0.1:3000",
   "https://platinx.exchange",
   "https://trade.platinx.exchange",
-  "https://trade-platinx-sandbox.pages.dev"
+  "https://trade-platinx-sandbox.pages.dev",
+  "https://bh7g8cjh-5173.inc1.devtunnels.ms"
 ];
 
 const corsOptions = {
