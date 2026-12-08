@@ -58,6 +58,11 @@ const optionsOrderSchema = new Schema(
     exchangeCreatedTime: { type: Date },
     exchangeUpdatedTime: { type: Date },
 
+    // REST sync bookkeeping (orderReconciler)
+    lastRestCheckAt: { type: Date },
+    lastFillCheckAt: { type: Date },
+    fillSyncPendingSince: { type: Date }, // fill learned over REST, its trades still have to be fetched
+
     source: { type: String, enum: ["API", "NATS", "SYNC"], default: "API" },
     raw: { type: Schema.Types.Mixed },
     isDeleted: { type: Boolean, default: false },

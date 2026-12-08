@@ -8,6 +8,7 @@ const walletService = require("./walletService");
 const orderService = require("./orderService");
 const positionService = require("./positionService");
 const natsService = require("./natsService");
+const orderReconciler = require("./orderReconciler");
 const userSocketService = require("./userSocketService");
 
 /**
@@ -16,10 +17,12 @@ const userSocketService = require("./userSocketService");
 const startRealtime = async () => {
   console.log(`[options] CoinSwitch options DRY RUN = ${config.dryRun}`);
   if (config.userSocketEnabled) userSocketService.start();
+  orderReconciler.start(); // before NATS: must run even if NATS is off or failing
   await natsService.start();
 };
 
 const stopRealtime = async () => {
+  orderReconciler.stop();
   await natsService.stop();
   await userSocketService.stop();
 };
@@ -32,6 +35,7 @@ module.exports = {
   orderService,
   positionService,
   natsService,
+  orderReconciler,
   userSocketService,
   startRealtime,
   stopRealtime,

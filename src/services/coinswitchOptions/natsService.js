@@ -13,7 +13,7 @@ const config = require("./config");
 const { buildNatsToken } = require("./auth");
 const { bus, EVENTS } = require("./events");
 const subAccountService = require("./subAccountService");
-const orderService = require("./orderService");
+const orderReconciler = require("./orderReconciler");
 const eventProcessor = require("./eventProcessor");
 
 const RETRY_MIN_MS = 5000;
@@ -36,7 +36,7 @@ const subjectsFor = (id) => [
 const syncMissedOrders = async (key, entry) => {
   if (!isCurrent(key, entry)) return;
   try {
-    await orderService.syncOrders(entry.sub, { includeHistory: true });
+    await orderReconciler.reconcileSubAccount(entry.sub);
   } catch (e) {
     console.error(`[options-nats] subaccount ${entry.sub.subaccountId} order sync failed:`, e.message);
   }

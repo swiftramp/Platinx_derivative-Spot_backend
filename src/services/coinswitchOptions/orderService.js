@@ -26,6 +26,8 @@ const PATHS = {
 // CoinSwitch retCode: order is unknown or no longer open (filled, cancelled, ...)
 const ORDER_NOT_FOUND = 110001;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 const SIDES = { BUY: "Buy", SELL: "Sell" };
 const TYPES = { LIMIT: "Limit", MARKET: "Market" };
 const TIFS = ["GTC", "IOC", "FOK", "PostOnly"];
@@ -93,6 +95,13 @@ const normalizeOrder = (o) => {
   return out;
 };
 
+// Fills learned over REST come without their trades (NATS sends those separately):
+// flag the order so orderReconciler fetches them.
+const fillFlag = (source, newQty, oldQty) =>
+  source === "SYNC" && new Decimal(String(newQty || 0)).gt(String(oldQty || 0))
+    ? { fillSyncPendingSince: new Date() }
+    : {};
+
 /**
  * Upsert an exchange order into the DB. Ignores updates older than what we already have,
  * so a late REST response can't overwrite a newer NATS update (or vice versa).
@@ -115,7 +124,7 @@ const upsertOrderFromExchange = async (sub, rawOrder, source = "SYNC") => {
     ) {
       return existing; // stale update
     }
-    Object.assign(existing, n, { source });
+    Object.assign(existing, n, { source }, fillFlag(source, n.cumExecQty, existing.cumExecQty));
     return existing.save();
   }
 
@@ -124,6 +133,7 @@ const upsertOrderFromExchange = async (sub, rawOrder, source = "SYNC") => {
   try {
     return await OptionsOrder.create({
       ...n,
+      ...fillFlag(source, n.cumExecQty, 0),
       orderLinkId: n.orderLinkId || `ext-${n.orderId}`,
       subAccount: sub._id,
       user: sub.user,
@@ -365,6 +375,89 @@ const listOrders = async (sub, { status, symbol, page = 1, limit = 30 }) => {
 };
 
 /**
+ * One order as CoinSwitch has it now (open orders, then history). Returns null if unknown there.
+ */
+const fetchOrder = async (sub, order) => {
+  const credentials = await getCredentials(sub._id);
+  const query = { category: config.category, symbol: order.symbol, ...exchangeRef(order) };
+  const get = async (path, extra = {}) => {
+    const res = await tradingRequest("GET", path, {
+      query: { ...query, ...extra },
+      credentials,
+      context: "Get options order",
+    });
+    return isDryRun(res) ? null : res?.result?.list?.[0] || null;
+  };
+
+  const item = (await get(PATHS.realtime)) || (await get(PATHS.history));
+  if (item || !order.createdAt) return item;
+
+  // History covers only the last 7 days by default: for older orders ask for their own week
+  const created = order.createdAt.getTime();
+  if (Date.now() - created < 6 * DAY_MS) return null;
+  const startTime = created - 60 * 1000;
+  return get(PATHS.history, { startTime: String(startTime), endTime: String(startTime + 7 * DAY_MS) });
+};
+
+/**
+ * All open orders on CoinSwitch (raw items, every page).
+ */
+const fetchOpenOrders = async (sub) => {
+  const credentials = await getCredentials(sub._id);
+  const items = [];
+  let cursor;
+  for (let page = 0; page < 10; page += 1) {
+    const query = { category: config.category, limit: "50", openOnly: "0" };
+    if (cursor) query.cursor = cursor;
+    let res;
+    try {
+      res = await tradingRequest("GET", PATHS.realtime, {
+        query,
+        credentials,
+        context: "Sync open options orders",
+      });
+    } catch (e) {
+      if (page === 0) throw e;
+      break; // keep the pages we have; orders not listed are looked up one by one
+    }
+    if (isDryRun(res)) return { dryRun: true, items: [] };
+    const list = res?.result?.list || [];
+    items.push(...list);
+    const next = res?.result?.nextPageCursor;
+    if (!next || next === cursor || list.length < 50) break;
+    // CoinSwitch/Bybit returns the cursor URL-encoded; the query builder encodes it again
+    cursor = decodeURIComponent(next);
+  }
+  return { dryRun: false, items };
+};
+
+/**
+ * Pull the executions of one order into the DB.
+ */
+const syncOrderTrades = async (sub, order) => {
+  const credentials = await getCredentials(sub._id);
+  const query = { category: config.category, symbol: order.symbol, ...exchangeRef(order), limit: "100" };
+  if (order.exchangeUpdatedTime) {
+    // Same 7-day limit as order history: end the window at the order's last update
+    const endTime = order.exchangeUpdatedTime.getTime() + 60 * 1000;
+    query.startTime = String(endTime - 7 * DAY_MS);
+    query.endTime = String(endTime);
+  }
+  const res = await tradingRequest("GET", PATHS.executions, {
+    query,
+    credentials,
+    context: "Sync options order trades",
+  });
+  if (isDryRun(res)) return { dryRun: true, synced: 0 };
+
+  let synced = 0;
+  for (const t of res?.result?.list || []) {
+    if (await upsertTradeFromExchange(sub, t, "SYNC")) synced += 1;
+  }
+  return { dryRun: false, synced };
+};
+
+/**
  * Single order; refresh=true pulls the latest state from CoinSwitch first.
  */
 const getOrder = async (sub, { orderId, orderLinkId, refresh = false }) => {
@@ -376,11 +469,7 @@ const getOrder = async (sub, { orderId, orderLinkId, refresh = false }) => {
   const res = await tradingRequest("GET", PATHS.realtime, { query, credentials, context: "Get options order" });
   if (isDryRun(res)) return { order, dryRun: true, request: res.request };
 
-  let item = res?.result?.list?.[0];
-  if (!item) {
-    const hist = await tradingRequest("GET", PATHS.history, { query, credentials, context: "Get options order" });
-    item = hist?.result?.list?.[0];
-  }
+  const item = res?.result?.list?.[0] || (await fetchOrder(sub, order));
   const updated = item ? await upsertOrderFromExchange(sub, item, "SYNC") : order;
   return { order: updated };
 };
@@ -450,6 +539,9 @@ module.exports = {
   cancelAllOrders,
   listOrders,
   getOrder,
+  fetchOrder,
+  fetchOpenOrders,
+  syncOrderTrades,
   syncOrders,
   syncTrades,
   listTrades,

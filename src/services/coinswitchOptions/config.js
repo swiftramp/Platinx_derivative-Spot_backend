@@ -68,6 +68,13 @@ const config = {
     return process.env.CS_OPTIONS_NATS_WS_URL;
   },
 
+  // REST order sync, the fallback for NATS. Milliseconds between runs; 0 turns it off.
+  get orderPollMs() {
+    const ms = Number(process.env.CS_OPTIONS_ORDER_POLL_MS || 60000);
+    if (!Number.isFinite(ms)) return 60000;
+    return ms <= 0 ? 0 : Math.max(ms, 5000);
+  },
+
   // Websocket server that pushes options updates to Platinx users
   get userSocketEnabled() {
     return bool(process.env.CS_OPTIONS_USER_SOCKET_ENABLED, false);

@@ -66,6 +66,8 @@ const resolveCoinswitchAccount = require("../middleware/resolveCoinswitchAccount
 const verifyAccessToken = require("../middleware/verifyAccessToken");
 const resolveCoinswitchAccountFromToken = require("../middleware/resolveCoinswitchAccountFromToken");
 
+const { getCombinedWalletAndPortfolio } = require("../controllers/user/userProfile/userProfile");
+
 const router = express.Router();
 
 // 🔌 Connection test
@@ -117,6 +119,10 @@ router.get('/deposit-withdraw-history', verifyAccessToken, resolveCoinswitchAcco
 // wallet balance
 router.get('/wallet-balance', verifyAccessToken, resolveCoinswitchAccountFromToken, getWalletBalance);
 
+router.get(
+  "/combined-wallet-portfolio", 
+  resolveCoinswitchAccount, resolvePi42Account, getCombinedWalletAndPortfolio
+);
 
 // Future endpoints (placeholders)
 router.post("/futures/leverage", setFuturesLeverage);
