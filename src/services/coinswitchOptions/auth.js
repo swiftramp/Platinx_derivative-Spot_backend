@@ -92,11 +92,13 @@ const buildTradingHeaders = (method, path, query = {}, body = null, apiKey, apiS
  */
 const buildNatsToken = (apiKey, apiSecret) => {
   const epoch = epochSeconds();
+  // const epoch = epochMillis(); // CoinSwitch docs say ms, but the example uses seconds
   const payload = {
     api_key: apiKey,
     signature: sign(`GET/ws${epoch}`, apiSecret),
     epoch,
   };
+  console.log('payload of nats token : ', payload);
   return Buffer.from(JSON.stringify(payload)).toString("base64");
 };
 

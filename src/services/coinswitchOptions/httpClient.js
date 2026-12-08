@@ -31,6 +31,7 @@ const send = async ({ method, url, headers, data, context }) => {
   try {
     res = await axios({ method, url, headers, data, timeout: config.requestTimeoutMs });
   } catch (err) {
+    console.log('errrrrrrrrrr\n\n\n errrrr \n\n\n, err')
     console.error(`[options] ${context} ${err?.response?.status || err.code} ${method} ${url} got=`, err?.response?.data);
     throw UpstreamError.fromAxios("coinswitch", err);
   }

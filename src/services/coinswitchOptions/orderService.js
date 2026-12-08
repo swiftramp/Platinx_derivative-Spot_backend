@@ -171,6 +171,7 @@ const upsertTradeFromExchange = async (sub, rawTrade, source = "SYNC") => {
  * input: { symbol, side, orderType, qty, price?, timeInForce?, reduceOnly?, orderIv? }
  */
 const placeOrder = async (sub, input) => {
+  console.log("\n\n\n\n-1) +++++++++++ \n\n placeOrder input : ", input);
   assertCanTrade(sub);
   const { symbol, timeInForce, reduceOnly, orderIv } = input;
 
@@ -222,6 +223,7 @@ const placeOrder = async (sub, input) => {
   });
 
   const credentials = await getCredentials(sub._id);
+  console.log('\n\n\n\n+++++++++++ placeOrder credentials : ', credentials);
   let res;
   try {
     res = await tradingRequest("POST", PATHS.create, { body, credentials, context: "Place options order" });
