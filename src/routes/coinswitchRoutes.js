@@ -66,6 +66,7 @@ const resolveCoinswitchAccount = require("../middleware/resolveCoinswitchAccount
 const verifyAccessToken = require("../middleware/verifyAccessToken");
 const resolveCoinswitchAccountFromToken = require("../middleware/resolveCoinswitchAccountFromToken");
 
+const resolvePi42Account = require("../middleware/resolvePi42Account");
 const { getCombinedWalletAndPortfolio } = require("../controllers/user/userProfile/userProfile");
 
 const router = express.Router();
