@@ -15,6 +15,7 @@ router.use(verifyAccessToken);
 // account (subaccount) — available before the subaccount exists
 router.get("/account", account.getMyAccount);
 router.post("/account", account.createMyAccount);
+// router.post("/account/regenerate-keys", account.regenerateAllKeys); // all users' keys, restricted to one user id
 
 // everything below needs an existing subaccount
 router.use(resolveOptionsSubAccount);

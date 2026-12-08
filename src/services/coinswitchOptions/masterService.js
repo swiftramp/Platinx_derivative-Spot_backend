@@ -37,6 +37,20 @@ const disableSubaccount = (subaccountId) => {
   });
 };
 
+// POST /master/subaccount/generate-keys -> { api_key, api_secret }
+// Unlike the other master endpoints, subaccount_id is sent as a JSON number here.
+const generateSubaccountKeys = (subaccountId) => {
+  assertNumericId(subaccountId);
+  const id = Number(subaccountId);
+  if (!Number.isSafeInteger(id)) {
+    throw new AppError(`subaccount_id "${subaccountId}" is too large to send as a number`, 400);
+  }
+  return masterRequest("POST", "/master/subaccount/generate-keys", {
+    body: { subaccount_id: id },
+    context: "Generate subaccount keys",
+  });
+};
+
 // 3.4  POST /master/transfer  (master <-> subaccount, USDT only)
 const transfer = ({ subaccountId, transferType, amount }) => {
   assertNumericId(subaccountId);
@@ -110,6 +124,7 @@ module.exports = {
   createSubaccount,
   listSubaccounts,
   disableSubaccount,
+  generateSubaccountKeys,
   transfer,
   transferMainBookToMaster,
   getMasterSubaccountId,

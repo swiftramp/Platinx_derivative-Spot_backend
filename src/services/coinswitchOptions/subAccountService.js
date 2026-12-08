@@ -205,6 +205,74 @@ const disable = async (user) => {
   return { dryRun: false, subAccount: publicView(doc) };
 };
 
+// Generate new keys for one subaccount and store them the same way createForUser does.
+const regenerateKeys = async (sub) => {
+  const result = await masterService.generateSubaccountKeys(sub.subaccountId);
+  if (isDryRun(result)) return { dryRun: true, request: result.request };
+
+  const data = result?.data || {};
+  if (!data.api_key || !data.api_secret) {
+    throw new AppError("CoinSwitch did not return new subaccount credentials", 502);
+  }
+
+  // Logged before the DB write so the keys can be recovered if the write fails
+  console.log(
+    `[options] new keys user=${sub.user} subaccount=${sub.subaccountId} apiKey=${data.api_key} apiSecret=${data.api_secret}`
+  );
+
+  const updated = await OptionsSubAccount.findOneAndUpdate(
+    { _id: sub._id, subaccountId: sub.subaccountId },
+    { $set: { apiKey: data.api_key, apiSecretEnc: encrypt(data.api_secret), lastError: null } },
+    { new: true }
+  );
+  if (!updated) throw new AppError("New keys generated but the subaccount record changed; keys not saved", 409);
+
+  // Reconnect the private stream with the new keys
+  if (updated.streamEnabled && !updated.isDeleted) bus.emit(EVENTS.SUBACCOUNT_READY, updated);
+  return { dryRun: false };
+};
+
+let regeneratingKeys = false;
+
+/**
+ * Generate new CoinSwitch keys for every linked subaccount (caller must be authorised by the controller). One failure does not stop the rest.
+ */
+const regenerateAllKeys = async () => {
+  if (regeneratingKeys) throw new AppError("Key regeneration is already in progress", 409);
+  regeneratingKeys = true;
+  try {
+    encrypt("check"); // fail before generating any key if the encryption key is misconfigured
+
+    const subs = await OptionsSubAccount.find({
+      isDeleted: false,
+      status: { $in: ["ACTIVE", "DISABLED"] },
+      subaccountId: { $type: "string" },
+    }).lean();
+
+    const results = [];
+    for (const sub of subs) {
+      const row = { user: sub.user, subaccountId: sub.subaccountId };
+      try {
+        const r = await regenerateKeys(sub);
+        results.push({ ...row, success: !r.dryRun, ...r });
+      } catch (err) {
+        console.error(`[options] key regeneration failed for subaccount ${sub.subaccountId}:`, err.message);
+        results.push({ ...row, success: false, dryRun: false, error: err.message });
+      }
+    }
+
+    return {
+      dryRun: results.some((r) => r.dryRun),
+      total: results.length,
+      updated: results.filter((r) => r.success).length,
+      failed: results.filter((r) => r.error).length,
+      results,
+    };
+  } finally {
+    regeneratingKeys = false;
+  }
+};
+
 /**
  * Admin: CoinSwitch subaccounts joined with the Platinx users they are linked to.
  */
@@ -264,6 +332,7 @@ module.exports = {
   linkUser,
   unlinkUser,
   disable,
+  regenerateAllKeys,
   listForAdmin,
   listActiveForStreaming,
 };
