@@ -14,7 +14,7 @@ dotenv.config({ path: "config.env" });
 const http = require("http");
 const app = require("./src/app");
 const { initializeWebSocket } = require("./src/services/webSocketService");
-const { connectPi42Socket } = require("./src/services/pi42SocketService");
+const { connectPi42Socket, disconnectPi42Socket } = require("./src/services/pi42Socket");
 const coinswitchOptions = require("./src/services/coinswitchOptions");
 
 const instanceName = process.env.INSTANCE_NAME || process.env.NODE_ENV || "unknown";
@@ -65,88 +65,6 @@ server.listen(Port, () => {
 });
 
 
-
-// const collection = mongoose.connection.collection("pi42trades");
-
-// collection.dropIndex("tradeId_1")
-//   .then(() => {
-//     console.log("✅ Dropped index: tradeId_1");
-//   })
-//   .catch(() => {
-//     console.log("⚠️ tradeId_1 index not found or already dropped");
-//   });
-
-// // Drop compound unique index
-// collection.dropIndex("pi42Account_1_tradeId_1")
-//   .then(() => {
-//     console.log("✅ Dropped index: pi42Account_1_tradeId_1");
-//   })
-//   .catch(() => {
-//     console.log("⚠️ pi42Account_1_tradeId_1 index not found or already dropped");
-//   });
-
-// Temporary code - Sirf ek baar run karo
-// collection.dropIndex({ pi42Account: 1, tradeId: 1 })
-//   .then(() => console.log("Old index dropped"))
-//   .catch(err => console.log("No old index or already dropped:", err.message));
-
-// collection.createIndex(
-//   { "pi42Account": 1, "tradeId": 1 },
-//   { unique: true }
-// )
-
-
-
-// const coinswitchPortfolioCollection =
-//   mongoose.connection.collection("coinswitchportfolios");
-
-// coinswitchPortfolioCollection
-//   .dropIndex("pair_1")
-//   .then(() => {
-//     console.log("✅ Dropped index: pair_1");
-//   })
-//   .catch(() => {
-//     console.log("⚠️ pair_1 index not found or already dropped");
-//   });
-
-// coinswitchPortfolioCollection
-//   .dropIndex("coinswitchAccount_1_pair_1")
-//   .then(() => {
-//     console.log("✅ Dropped index: coinswitchAccount_1_pair_1");
-//   })
-//   .catch(() => {
-//     console.log(
-//       "⚠️ coinswitchAccount_1_pair_1 index not found or already dropped"
-//     );
-//   });
-
-// coinswitchPortfolioCollection
-//   .dropIndex("coinswitchAccount_1_asset_1")
-//   .then(() => {
-//     console.log("✅ Dropped index: coinswitchAccount_1_asset_1");
-//   })
-//   .catch(() => {
-//     console.log(
-//       "⚠️ coinswitchAccount_1_asset_1 index not found or already dropped"
-//     );
-//   });
-
-
-// const coinswitchWalletCollection =
-//   mongoose.connection.collection("coinswitchwallets");
-
-// coinswitchWalletCollection
-//   .dropIndex("coinswitchAccount_1_asset_1")
-//   .then(() => {
-//     console.log("✅ Dropped index: coinswitchAccount_1_asset_1");
-//   })
-//   .catch(() => {
-//     console.log(
-//       "⚠️ coinswitchAccount_1_asset_1 index not found or already dropped"
-//     );
-//   });
-
-
 process.on("unhandledRejection", (err) => {
   console.log("❌ UNHANDLED REJECTION:", err.name, err.message);
   server.close(() => {
@@ -158,6 +76,7 @@ process.on("unhandledRejection", (err) => {
 process.on("SIGINT", () => {
   console.log("\n⏹️  Shutting down gracefully...");
   coinswitchOptions.stopRealtime().catch(() => {});
+  disconnectPi42Socket();
 
   server.close(() => {
     console.log("✅ Server closed");
@@ -169,22 +88,3 @@ process.on("SIGINT", () => {
 });
 
 const client = new ApiTradingClient(secretKey, apiKey);
-
-// (async () => {
-
-//     const payload = {
-//         side: "sell",
-//         symbol: "usds/usdt",
-//         type: "limit",
-//         price: 0.998,
-//         quantity: 16,
-//         exchange: "C2C1"
-//     };
-
-//     // console.log(">>>>>>>>>>>>>>>>>...............", apiKey, secretKey);
-
-//     const result = await client.createOrder(payload);
-
-//     console.log("====>>>>>>>>======", result);
-
-// })();
