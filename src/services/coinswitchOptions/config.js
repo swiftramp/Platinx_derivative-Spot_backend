@@ -97,6 +97,11 @@ const config = {
     return process.env.PLATINX_CLIENT_SECRET;
   },
 
+  // Smallest INR amount a user may move from the main wallet into the options wallet
+  get minFundInInr() {
+    return Number(process.env.CS_OPTIONS_MIN_FUND_IN_INR || 104);
+  },
+
   // Coin supported by the B2B transfer APIs
   coin: "USDT",
 

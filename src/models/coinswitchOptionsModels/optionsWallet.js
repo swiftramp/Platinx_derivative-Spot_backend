@@ -3,6 +3,8 @@ const { D } = require("../pi42Models/decimal");
 const { Schema } = mongoose;
 
 // Latest known balance of a user's options subaccount (synced from CoinSwitch balance API / NATS).
+// USDT values are what CoinSwitch reports; INR values are always USDT x conversionRate (104),
+// never CoinSwitch's own INR figures.
 const optionsWalletSchema = new Schema(
   {
     subAccount: {
@@ -14,14 +16,21 @@ const optionsWalletSchema = new Schema(
     user: { type: String, required: true, index: true },
     asset: { type: String, default: "USDT", uppercase: true, trim: true },
 
-    walletBalance: { ...D("0") },
-    equity: { ...D("0") },
-    availableBalance: { ...D("0") }, // available to trade / withdraw, when reported
-    unrealisedPnl: { ...D("0") },
+    walletBalanceUsdt: { ...D("0") },
+    availableBalanceUsdt: { ...D("0") }, // available to trade / withdraw
+    equityUsdt: { ...D("0") },
+    unrealisedPnlUsdt: { ...D("0") },
 
-    walletBalanceINR: { ...D("0") },
-    equityINR: { ...D("0") },
-    usdtInrRate: { ...D("0") },
+    walletBalanceInr: { ...D("0") },
+    availableBalanceInr: { ...D("0") },
+    equityInr: { ...D("0") },
+    unrealisedPnlInr: { ...D("0") },
+
+    conversionRate: { ...D("0") }, // INR per 1 USDT used for the INR values above
+    coinswitchRate: { ...D("0") }, // CoinSwitch's market USDT/INR rate, for reference only
+
+    // Balance as of the latest OptionsWalletLedger entry; keeps the ledger chain atomic
+    ledgerBalanceUsdt: { ...D("0") },
 
     accountType: { type: String }, // e.g. UNIFIED
     lastSyncedAt: { type: Date },

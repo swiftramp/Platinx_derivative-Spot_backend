@@ -3,7 +3,8 @@
 // The conversion happens only at our edges, at a fixed rate from env (CS_OPTIONS_CONVERSION_RATE):
 //   request  (user -> us):  INR / rate = USDT sent to CoinSwitch
 //   response (us -> user):  USDT * rate = INR shown to the user (REST and options websocket)
-// The database keeps the exchange values in USDT; endpoints, field names and body shapes are unchanged.
+// Orders, trades and positions are stored in USDT. The options wallet and fund transfers store
+// both USDT and INR (USDT x rate), so the database itself shows the INR side at the fixed rate.
 
 const Decimal = require("decimal.js");
 const AppError = require("../../utils/AppError");
@@ -64,7 +65,6 @@ const convertKeys = (obj, keys) => {
 const ORDER_KEYS = ["price", "avgPrice", "cumExecValue", "cumExecFee"];
 const TRADE_KEYS = ["execPrice", "execValue", "execFee", "markPrice", "indexPrice"];
 const POSITION_KEYS = ["avgPrice", "markPrice", "positionValue", "unrealisedPnl", "cumRealisedPnl", "vega", "theta"];
-const WALLET_KEYS = ["walletBalance", "equity", "availableBalance", "unrealisedPnl"];
 const PORTFOLIO_KEYS = [
   "totalEquity",
   "walletBalance",
@@ -131,17 +131,19 @@ const order = (doc) => doc && withRaw(convertKeys(plain(doc), ORDER_KEYS));
 const trade = (doc) => doc && withRaw(convertKeys(plain(doc), TRADE_KEYS));
 const position = (doc) => doc && withRaw(convertKeys(plain(doc), POSITION_KEYS));
 
+// INR values are stored on the wallet (USDT x conversion rate); the plain keys the frontend
+// already reads (walletBalance, equity, ...) carry the INR value
 const wallet = (doc) => {
   if (!doc) return doc;
   const o = withRaw(plain(doc));
-  const usdtBalance = o.walletBalance;
-  const usdtEquity = o.equity;
-  convertKeys(o, WALLET_KEYS);
-  o.asset = "INR";
-  o.walletBalanceINR = usdtToInr(usdtBalance);
-  o.equityINR = usdtToInr(usdtEquity);
-  o.usdtInrRate = fmt(getRate());
-  return o;
+  return {
+    ...o,
+    asset: "INR",
+    walletBalance: o.walletBalanceInr,
+    availableBalance: o.availableBalanceInr,
+    equity: o.equityInr,
+    unrealisedPnl: o.unrealisedPnlInr,
+  };
 };
 
 const portfolio = (doc) => {
@@ -154,14 +156,11 @@ const portfolio = (doc) => {
   return o;
 };
 
-// The INR actually debited/credited is stored on the transaction; prefer it over re-deriving it
+// User-facing view of a fund transfer: raw CoinSwitch / main wallet responses stay internal
 const transaction = (doc) => {
   if (!doc) return doc;
-  const o = plain(doc);
-  const hasInr = o.amountINR !== undefined && o.amountINR !== null && new Decimal(o.amountINR || 0).gt(0);
-  o.amount = hasInr ? o.amountINR : usdtToInr(o.amount);
-  o.asset = "INR";
-  return o;
+  const { coinswitchResponses, mainWalletResponses, steps, ...o } = plain(doc);
+  return { ...o, asset: "INR", amount: o.amountInr };
 };
 
 const list = (fn, items) => (Array.isArray(items) ? items.map(fn) : items);

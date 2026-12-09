@@ -9,7 +9,6 @@ const config = require("./config");
 const UpstreamError = require("./upstreamError");
 
 const call = async (path, user, amountINR, reference) => {
-  console.log('\n\n\n-------print all function params', path, user, amountINR, reference,'\n\n\n');
   if (!config.mainWalletBaseUrl) throw new AppError("MAIN_WALLET_BASE_URL is not configured", 500);
   const url = `${config.mainWalletBaseUrl}${path}`;
   const step = path === config.mainWalletDebitPath ? "Main wallet debit" : "Main wallet credit";

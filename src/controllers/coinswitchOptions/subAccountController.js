@@ -9,7 +9,6 @@ const KEY_REGENERATION_USER_ID = "71b24cc3-5b1b-4b6a-b451-3af9c309a255";
 
 // GET /api/options/account  -> tells the frontend whether to show "Create options account"
 exports.getMyAccount = catchAsync(async (req, res) => {
-  console.log("++++++\n\n\ngetMyAccount: req.userId:", req.userId);
   const sub = await subAccountService.getByUser(req.userId);
   respond(res, "Options account status", {
     exists: Boolean(sub && ["ACTIVE", "DISABLED"].includes(sub.status)),

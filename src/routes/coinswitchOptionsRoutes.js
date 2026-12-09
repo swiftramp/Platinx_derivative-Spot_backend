@@ -5,10 +5,12 @@ const verifyAccessToken = require("../middleware/verifyAccessToken");
 const resolveOptionsSubAccount = require("../middleware/coinswitchOptions/resolveOptionsSubAccount");
 const account = require("../controllers/coinswitchOptions/subAccountController");
 const wallet = require("../controllers/coinswitchOptions/walletController");
+const OptionsFundController = require("../controllers/coinswitchOptions/OptionsFundController");
 const orders = require("../controllers/coinswitchOptions/orderController");
 const positions = require("../controllers/coinswitchOptions/positionController");
 
 const router = express.Router();
+const optionsFundController = new OptionsFundController();
 
 router.use(verifyAccessToken);
 
@@ -21,11 +23,12 @@ router.post("/account", account.createMyAccount);
 router.use(resolveOptionsSubAccount);
 
 // wallet
-router.post("/wallet/deposit", wallet.deposit);
-router.post("/wallet/withdraw", wallet.withdraw);
+router.post("/wallet/deposit", optionsFundController.FundIn);
+router.post("/wallet/withdraw", optionsFundController.FundOut);
+router.get("/wallet/transactions", optionsFundController.GetFundHistory);
+router.get("/wallet/ledger", optionsFundController.GetWalletLedger);
 router.get("/wallet/balance", wallet.getBalance);
 router.get("/wallet/rate", wallet.getRate);
-router.get("/wallet/transactions", wallet.getTransactions);
 router.get("/portfolio", wallet.getPortfolio);
 
 // orders

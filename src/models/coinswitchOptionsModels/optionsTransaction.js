@@ -3,21 +3,20 @@ const { D } = require("../pi42Models/decimal");
 const { Schema } = mongoose;
 
 // Fund movements between the Platinx main wallet (INR) and the user's options subaccount (USDT).
-// Each step is recorded so a failure mid-way can be reconciled.
+// The user deals in INR; CoinSwitch moves USDT. Both are kept, with the rate used between them.
 const typeEnum = ["DEPOSIT", "WITHDRAWAL"];
 const statusEnum = [
   "INITIATED",
-  // deposit:  main wallet debit -> main book IN master -> master TRANSFER_IN subaccount
+  // fund in:  main wallet debit -> main book IN master -> master TRANSFER_IN subaccount
   "MAIN_WALLET_DEBITED", // INR taken from Platinx wallet
   "MASTER_FUNDED", // USDT moved main book -> master
-  // withdrawal: subaccount TRANSFER_OUT master -> master OUT main book -> main wallet credit
+  // fund out: subaccount TRANSFER_OUT master -> master OUT main book -> main wallet credit
   "MASTER_RECEIVED", // USDT moved subaccount -> master
   "EXCHANGE_TRANSFERRED", // USDT moved master -> main book, Platinx credit pending
   "SUCCESS",
   "FAILED",
-  "REFUNDED", // deposit failed on CoinSwitch, INR returned to main wallet
+  "REFUNDED", // fund in failed on CoinSwitch, INR returned to main wallet
   "NEEDS_RECONCILIATION", // a compensating step also failed: manual action required
-  "DRY_RUN",
 ];
 
 const optionsTransactionSchema = new Schema(
@@ -34,15 +33,19 @@ const optionsTransactionSchema = new Schema(
     type: { type: String, enum: typeEnum, required: true, index: true },
     status: { type: String, enum: statusEnum, default: "INITIATED", index: true },
 
-    asset: { type: String, default: "USDT" },
-    amount: { ...D("0"), required: true }, // USDT
-    amountINR: { ...D("0") }, // INR debited/credited on Platinx main wallet
-    usdtInrRate: { ...D("0") },
+    amountInr: { ...D("0"), required: true }, // debited from / credited to the Platinx main wallet
+    amountUsdt: { ...D("0"), required: true }, // moved on CoinSwitch
+    conversionRate: { ...D("0"), required: true }, // INR per 1 USDT (CS_OPTIONS_CONVERSION_RATE)
 
     clientTxnId: { type: String, unique: true, index: true }, // our idempotency key
-    exchangeTxnId: { type: String, index: true }, // CoinSwitch txn_id of master <-> subaccount
-    mainBookTxnId: { type: String, index: true }, // CoinSwitch txn_id of main book <-> master
-    mainWalletRef: { type: Schema.Types.Mixed }, // response from Platinx main wallet
+    coinswitchReference: {
+      mainBookTxnId: { type: String, index: true }, // main book <-> master
+      subaccountTxnId: { type: String, index: true }, // master <-> subaccount
+    },
+
+    // Every CoinSwitch response exactly as received, plus a "platinx_response" key with the INR view
+    coinswitchResponses: { type: Schema.Types.Mixed, default: {} },
+    mainWalletResponses: { type: Schema.Types.Mixed, default: {} }, // { debit | credit | refund }
 
     failureReason: { type: String },
     steps: [
@@ -58,6 +61,7 @@ const optionsTransactionSchema = new Schema(
   {
     timestamps: true,
     versionKey: false,
+    minimize: false,
     toJSON: { getters: true },
     toObject: { getters: true },
   }
