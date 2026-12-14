@@ -41,14 +41,23 @@ const getUsdtInrRate = async () => currency.getRate().toString();
  */
 const applyBalancePayload = async (sub, data) => {
   const detail = data?.balance_detail || {};
-  const usdt = (detail.coin || []).find((c) => String(c.coin).toUpperCase() === config.coin) || {};
+  // CoinSwitch nests the account under balance_detail.list[0] (Bybit v5 shape); older payloads had it flat
+  const account = Array.isArray(detail.list) ? detail.list[0] || {} : detail;
+  const usdt = (account.coin || []).find((c) => String(c.coin).toUpperCase() === config.coin) || {};
 
-  const walletBalanceUsdt = usdt.walletBalance ?? "0";
-  const availableBalanceUsdt =
-    usdt.availableToWithdraw ?? usdt.availableBalance ?? detail.totalAvailableBalance ?? walletBalanceUsdt;
-  const equityUsdt = usdt.equity ?? "0";
-  const unrealisedPnlUsdt = usdt.unrealisedPnl ?? "0";
-  const totalEquityUsdt = detail.totalEquity ?? equityUsdt;
+  // CoinSwitch sends "" for fields it does not fill (e.g. availableToWithdraw): treat those as missing
+  const pick = (...values) => values.find((v) => v !== undefined && v !== null && v !== "");
+
+  const walletBalanceUsdt = pick(usdt.walletBalance, "0");
+  const availableBalanceUsdt = pick(
+    usdt.availableToWithdraw,
+    usdt.availableBalance,
+    account.totalAvailableBalance,
+    walletBalanceUsdt
+  );
+  const equityUsdt = pick(usdt.equity, "0");
+  const unrealisedPnlUsdt = pick(usdt.unrealisedPnl, "0");
+  const totalEquityUsdt = pick(account.totalEquity, equityUsdt);
   const conversionRate = currency.getRate().toFixed();
 
   const wallet = await OptionsWallet.findOneAndUpdate(

@@ -294,11 +294,18 @@ class OptionsFundService {
     );
   }
 
-  // USDT walletBalance from a CoinSwitch balance payload ({ balance_detail: { coin: [...] } })
+  // USDT walletBalance from a CoinSwitch balance payload ({ balance_detail: { list: [{ coin: [...] }] } })
   ReadUsdtBalance(data) {
     const detail = data?.balance_detail || data || {};
-    const usdt = (detail.coin || []).find((c) => String(c.coin).toUpperCase() === config.coin);
-    if (usdt) return `${usdt.walletBalance ?? "?"} (available ${usdt.availableToWithdraw ?? usdt.availableBalance ?? "?"})`;
+    const account = Array.isArray(detail.list) ? detail.list[0] || {} : detail;
+    const usdt = (account.coin || []).find((c) => String(c.coin).toUpperCase() === config.coin);
+    if (usdt) {
+      // CoinSwitch sends "" for unfilled fields: skip those
+      const available = [usdt.availableToWithdraw, usdt.availableBalance, account.totalAvailableBalance].find(
+        (v) => v !== undefined && v !== null && v !== ""
+      );
+      return `${usdt.walletBalance ?? "?"} (available ${available ?? "?"})`;
+    }
     return JSON.stringify(data);
   }
 
@@ -348,7 +355,10 @@ class OptionsFundService {
 
   async AssertAvailable(sub, amountUsdt) {
     const wallet = await walletService.syncBalance(sub);
-    const available = new Decimal(wallet?.availableBalanceUsdt || 0);
+    // Available USDT as CoinSwitch reports it for the whole account: raw.list[0].totalAvailableBalance
+    const available = new Decimal(wallet?.raw?.list?.[0]?.totalAvailableBalance || 0);
+    console.log('\n\n\ntempLogs:: [options] FundOut: checking avaibale balance in subaccount live: ', available.toFixed(2), 'USDT', wallet);
+    console.log(`\n\n\ntempLogs:: [options] FundOut: checking available balance for subaccount ${sub.subaccountId}`, `amountUsdt=${amountUsdt.toFixed(2)}`, `sub.status=${sub.status}`);
     if (available.lt(amountUsdt)) {
       // What can actually be withdrawn: available USDT cut to 2 decimals, x rate
       const withdrawableInr = currency.transferAmounts(currency.usdtToInr(available.toFixed()), "CREDIT").amountInr;
