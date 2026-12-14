@@ -4,8 +4,9 @@
 // Fund in:  main wallet debit (INR) -> CoinSwitch main book --IN--> master --TRANSFER_IN--> subaccount
 // Fund out: subaccount --TRANSFER_OUT--> master --OUT--> CoinSwitch main book -> main wallet credit (INR)
 //
-// The INR the user enters is what is debited/credited on the main wallet. CoinSwitch only deals in
-// USDT: amountUsdt = amountInr / CS_OPTIONS_CONVERSION_RATE, rounded down to 6 decimals.
+// The user enters INR (2 decimals). CoinSwitch only deals in
+// USDT: amountUsdt = amountInr / CS_OPTIONS_CONVERSION_RATE, rounded down to 2 decimals, and the
+// INR actually moved is amountUsdt x rate (exact: 0.01 USDT = ₹1.04 at 104). The rest stays put.
 
 const Decimal = require("decimal.js");
 const { v4: uuidv4 } = require("uuid");
@@ -19,6 +20,18 @@ const config = require("./config");
 const currency = require("./currency");
 
 const INR_DECIMALS = 2;
+
+// Console colours for the fund-flow test logs (CS_OPTIONS_FUND_LOG=false turns them off)
+const COLOR = {
+  reset: "\x1b[0m",
+  cyan: "\x1b[36m",
+  yellow: "\x1b[33m",
+  green: "\x1b[32m",
+  magenta: "\x1b[35m",
+  red: "\x1b[31m",
+  blue: "\x1b[34m",
+};
+const fundLogEnabled = () => String(process.env.CS_OPTIONS_FUND_LOG ?? "true").toLowerCase() !== "false";
 
 class OptionsFundService {
   constructor() {
@@ -34,15 +47,25 @@ class OptionsFundService {
     if (sub.status !== "ACTIVE") {
       throw new AppError(`Options account is ${sub.status}, funds cannot be added`, 400);
     }
-    const amountInr = this.ParseInr(amount);
-    if (amountInr.lt(config.minFundInInr)) {
+    const requestedInr = this.ParseInr(amount);
+    if (requestedInr.lt(config.minFundInInr)) {
       throw new AppError(`Minimum amount to add is ₹${config.minFundInInr}`, 400);
     }
-    const amountUsdt = this.ToUsdt(amountInr);
+    const { amountUsdt, amountInr, remainderInr } = this.ToTransferAmounts(requestedInr, "DEBIT");
 
     if (config.dryRun) return this.PreviewFundIn(sub, amountUsdt);
 
-    const txn = await this.CreateTransaction(sub, "DEPOSIT", amountInr, amountUsdt);
+    const txn = await this.CreateTransaction(sub, "DEPOSIT", requestedInr, amountInr, amountUsdt);
+    this.LogFund("cyan", "FUND IN STARTED", txn, {
+      "User": sub.user,
+      "Subaccount": sub.subaccountId,
+      "INR requested": `₹${requestedInr.toFixed(2)}`,
+      "INR to debit": `₹${amountInr.toFixed(2)}`,
+      "INR kept in main wallet": `₹${remainderInr.toFixed(2)}`,
+      "Conversion rate": txn.conversionRate,
+      "USDT to move": amountUsdt.toFixed(2),
+    });
+    await this.LogBalancesAfter(txn, sub, "(before fund in)");
 
     // 1. Platinx main wallet: debit INR
     try {
@@ -51,6 +74,10 @@ class OptionsFundService {
       );
       this.SaveMainWalletResponse(txn, "debit", response);
       await this.SetStatus(txn, "MAIN_WALLET_DEBITED");
+      this.LogFund("yellow", "MAIN WALLET DEBITED (INR)", txn, {
+        "INR debited": `- ₹${txn.amountInr}`,
+        "Main wallet response": JSON.stringify(response),
+      });
     } catch (err) {
       await this.SetStatus(txn, "FAILED", err);
       throw err;
@@ -68,7 +95,15 @@ class OptionsFundService {
       this.SaveCoinswitchResponse(txn, "mainBookTransfer", response);
       txn.coinswitchReference.mainBookTxnId = response?.data?.txn_id;
       await this.SetStatus(txn, "MASTER_FUNDED");
+      this.LogFund("green", "MASTER CREDITED (main book -> master)", txn, {
+        "USDT credited to master": `+ ${txn.amountUsdt}`,
+        "CoinSwitch amount": response?.data?.amount ?? "-",
+        "CoinSwitch txn_id": response?.data?.txn_id ?? "-",
+        "CoinSwitch status": response?.data?.status ?? "-",
+      });
+      await this.LogBalancesAfter(txn, sub, "MAINBOOK_TO_MASTER");
     } catch (err) {
+      this.LogFund("red", "MAIN BOOK -> MASTER FAILED, refunding INR", txn, { "Error": err.message });
       const refunded = await this.RefundMainWallet(sub, txn);
       await this.SetStatus(txn, refunded ? "REFUNDED" : "NEEDS_RECONCILIATION", err);
       throw err;
@@ -86,7 +121,16 @@ class OptionsFundService {
       this.SaveCoinswitchResponse(txn, "subaccountTransfer", response);
       txn.coinswitchReference.subaccountTxnId = response?.data?.txn_id;
       await this.SetStatus(txn, "SUCCESS");
+      this.LogFund("magenta", "MASTER DEBITED (master -> subaccount)", txn, {
+        "USDT debited from master": `- ${txn.amountUsdt}`,
+        "USDT credited to subaccount": `+ ${txn.amountUsdt}`,
+        "CoinSwitch amount": response?.data?.amount ?? "-",
+        "CoinSwitch txn_id": response?.data?.txn_id ?? "-",
+        "CoinSwitch status": response?.data?.status ?? "-",
+      });
+      await this.LogBalancesAfter(txn, sub, "MASTER_TO_SUBACCOUNT");
     } catch (err) {
+      this.LogFund("red", "MASTER -> SUBACCOUNT FAILED, rolling back", txn, { "Error": err.message });
       const rollback = await this.Compensate(txn, "ROLLBACK_MASTER_TO_MAINBOOK", () =>
         masterService.transferMainBookToMaster({
           direction: "OUT",
@@ -110,13 +154,23 @@ class OptionsFundService {
    * No minimum or maximum, only the available options balance.
    */
   async FundOut(sub, amount) {
-    const amountInr = this.ParseInr(amount);
-    const amountUsdt = this.ToUsdt(amountInr);
+    const requestedInr = this.ParseInr(amount);
+    const { amountUsdt, amountInr, remainderInr } = this.ToTransferAmounts(requestedInr, "CREDIT");
 
     if (config.dryRun) return this.PreviewFundOut(sub, amountUsdt);
 
     await this.AssertAvailable(sub, amountUsdt);
-    const txn = await this.CreateTransaction(sub, "WITHDRAWAL", amountInr, amountUsdt);
+    const txn = await this.CreateTransaction(sub, "WITHDRAWAL", requestedInr, amountInr, amountUsdt);
+    this.LogFund("cyan", "FUND OUT STARTED", txn, {
+      "User": sub.user,
+      "Subaccount": sub.subaccountId,
+      "INR requested": `₹${requestedInr.toFixed(2)}`,
+      "INR to credit": `₹${amountInr.toFixed(2)}`,
+      "INR kept in options wallet": `₹${remainderInr.toFixed(2)}`,
+      "Conversion rate": txn.conversionRate,
+      "USDT to move": amountUsdt.toFixed(2),
+    });
+    await this.LogBalancesAfter(txn, sub, "(before fund out)");
 
     // 1. user's subaccount -> master
     try {
@@ -130,7 +184,16 @@ class OptionsFundService {
       this.SaveCoinswitchResponse(txn, "subaccountTransfer", response);
       txn.coinswitchReference.subaccountTxnId = response?.data?.txn_id;
       await this.SetStatus(txn, "MASTER_RECEIVED");
+      this.LogFund("magenta", "MASTER CREDITED (subaccount -> master)", txn, {
+        "USDT debited from subaccount": `- ${txn.amountUsdt}`,
+        "USDT credited to master": `+ ${txn.amountUsdt}`,
+        "CoinSwitch amount": response?.data?.amount ?? "-",
+        "CoinSwitch txn_id": response?.data?.txn_id ?? "-",
+        "CoinSwitch status": response?.data?.status ?? "-",
+      });
+      await this.LogBalancesAfter(txn, sub, "SUBACCOUNT_TO_MASTER");
     } catch (err) {
+      this.LogFund("red", "SUBACCOUNT -> MASTER FAILED", txn, { "Error": err.message });
       await this.SetStatus(txn, "FAILED", err);
       throw err;
     }
@@ -149,7 +212,15 @@ class OptionsFundService {
       this.SaveCoinswitchResponse(txn, "mainBookTransfer", response);
       txn.coinswitchReference.mainBookTxnId = response?.data?.txn_id;
       await this.SetStatus(txn, "EXCHANGE_TRANSFERRED");
+      this.LogFund("green", "MASTER DEBITED (master -> main book)", txn, {
+        "USDT debited from master": `- ${txn.amountUsdt}`,
+        "CoinSwitch amount": response?.data?.amount ?? "-",
+        "CoinSwitch txn_id": response?.data?.txn_id ?? "-",
+        "CoinSwitch status": response?.data?.status ?? "-",
+      });
+      await this.LogBalancesAfter(txn, sub, "MASTER_TO_MAINBOOK");
     } catch (err) {
+      this.LogFund("red", "MASTER -> MAIN BOOK FAILED, rolling back to subaccount", txn, { "Error": err.message });
       // Put the USDT back in the user's subaccount (CoinSwitch refuses it when the account is disabled)
       const rollback =
         sub.status === "ACTIVE" &&
@@ -175,7 +246,12 @@ class OptionsFundService {
       );
       this.SaveMainWalletResponse(txn, "credit", response);
       await this.SetStatus(txn, "SUCCESS");
+      this.LogFund("yellow", "MAIN WALLET CREDITED (INR)", txn, {
+        "INR credited": `+ ₹${txn.amountInr}`,
+        "Main wallet response": JSON.stringify(response),
+      });
     } catch (err) {
+      this.LogFund("red", "MAIN WALLET CREDIT FAILED, needs reconciliation", txn, { "Error": err.message });
       // USDT is already back in the main book; ops must credit the user manually
       await this.SetStatus(txn, "NEEDS_RECONCILIATION", err);
       console.error(`[options] fund out ${txn._id}: main wallet credit failed, needs reconciliation`, err.message);
@@ -204,6 +280,44 @@ class OptionsFundService {
     return { items, total, page: pageNo, totalPages: Math.ceil(total / pageSize) };
   }
 
+  // ---- fund-flow console logs (testing) ----
+
+  // Prints one coloured block with blank lines around it
+  LogFund(color, title, txn, rows = {}) {
+    if (!fundLogEnabled()) return;
+    const lines = Object.entries(rows).map(([k, v]) => `   ${k.padEnd(28)}: ${v}`);
+    console.log(
+      `\n\n${COLOR[color]}==== [OPTIONS ${txn.type}] ${title} ====\n` +
+        `   ${"txn / clientTxnId".padEnd(28)}: ${txn._id} / ${txn.clientTxnId}\n` +
+        `${lines.join("\n")}\n` +
+        `====================================================${COLOR.reset}\n\n`
+    );
+  }
+
+  // USDT walletBalance from a CoinSwitch balance payload ({ balance_detail: { coin: [...] } })
+  ReadUsdtBalance(data) {
+    const detail = data?.balance_detail || data || {};
+    const usdt = (detail.coin || []).find((c) => String(c.coin).toUpperCase() === config.coin);
+    if (usdt) return `${usdt.walletBalance ?? "?"} (available ${usdt.availableToWithdraw ?? usdt.availableBalance ?? "?"})`;
+    return JSON.stringify(data);
+  }
+
+  // Live master + subaccount USDT balances after a step; never breaks the transfer
+  async LogBalancesAfter(txn, sub, step) {
+    if (!fundLogEnabled()) return;
+    const [master, subaccount] = await Promise.all([
+      masterService.getMasterBalance().then((r) => this.ReadUsdtBalance(r?.data)).catch((e) => `error: ${e.message}`),
+      masterService
+        .getSubaccountBalance(sub.subaccountId)
+        .then((r) => this.ReadUsdtBalance(r?.data))
+        .catch((e) => `error: ${e.message}`),
+    ]);
+    this.LogFund("blue", `BALANCES AFTER ${step}`, txn, {
+      "Master USDT balance": master,
+      "Subaccount USDT balance": subaccount,
+    });
+  }
+
   // ---- helpers ----
 
   ParseInr(amount) {
@@ -220,30 +334,38 @@ class OptionsFundService {
     return inr;
   }
 
-  // Rounded down so we never move more USDT than the INR paid for
-  ToUsdt(amountInr) {
-    const usdt = currency.inrToUsdt(amountInr, Decimal.ROUND_DOWN);
-    if (usdt.lte(0)) throw new AppError("amount is too small", 400);
-    return usdt;
+  /**
+   * USDT with 2 decimals (rounded down) and the exact INR it is worth at the fixed rate.
+   * Only that INR is debited/credited; the remainder stays in the wallet it came from.
+   */
+  ToTransferAmounts(requestedInr, side) {
+    const amounts = currency.transferAmounts(requestedInr, side);
+    if (amounts.amountUsdt.lte(0)) {
+      throw new AppError(`Amount is too small. Minimum is ₹${currency.minTransferInr().toFixed(2)} (0.01 USDT)`, 400);
+    }
+    return amounts;
   }
 
   async AssertAvailable(sub, amountUsdt) {
     const wallet = await walletService.syncBalance(sub);
     const available = new Decimal(wallet?.availableBalanceUsdt || 0);
     if (available.lt(amountUsdt)) {
-      throw new AppError(`Insufficient options balance. Available: ₹${currency.usdtToInr(available.toFixed())}`, 400);
+      // What can actually be withdrawn: available USDT cut to 2 decimals, x rate
+      const withdrawableInr = currency.transferAmounts(currency.usdtToInr(available.toFixed()), "CREDIT").amountInr;
+      throw new AppError(`Insufficient options balance. Available: ₹${withdrawableInr.toFixed(2)}`, 400);
     }
   }
 
-  CreateTransaction(sub, type, amountInr, amountUsdt) {
+  CreateTransaction(sub, type, requestedInr, amountInr, amountUsdt) {
     return OptionsTransaction.create({
       subAccount: sub._id,
       user: sub.user,
       subaccountId: sub.subaccountId,
       type,
       status: "INITIATED",
-      amountInr: amountInr.toFixed(),
-      amountUsdt: amountUsdt.toFixed(),
+      requestedInr: requestedInr.toFixed(2),
+      amountInr: amountInr.toFixed(2),
+      amountUsdt: amountUsdt.toFixed(2),
       conversionRate: currency.getRate().toFixed(),
       clientTxnId: uuidv4(),
       coinswitchReference: {},
@@ -283,6 +405,10 @@ class OptionsFundService {
       mainWallet.credit(sub.user, txn.amountInr, `${txn.clientTxnId}-refund`)
     );
     if (response) this.SaveMainWalletResponse(txn, "refund", response);
+    this.LogFund(response ? "yellow" : "red", response ? "MAIN WALLET REFUNDED (INR)" : "MAIN WALLET REFUND FAILED", txn, {
+      "INR refunded": response ? `+ ₹${txn.amountInr}` : "0",
+      "Main wallet response": JSON.stringify(response),
+    });
     return Boolean(response);
   }
 
@@ -339,6 +465,14 @@ class OptionsFundService {
 
   async Result(sub, txn) {
     const balance = await walletService.syncBalance(sub).catch(() => null);
+    this.LogFund("green", `${txn.type} COMPLETE (status ${txn.status})`, txn, {
+      "INR moved": `₹${txn.amountInr}`,
+      "USDT moved": txn.amountUsdt,
+      "Subaccount USDT balance now": balance?.walletBalanceUsdt ?? "sync failed",
+      "Subaccount USDT available": balance?.availableBalanceUsdt ?? "-",
+      "Ledger USDT balance": balance?.ledgerBalanceUsdt ?? "-",
+      "Subaccount INR balance (x rate)": balance?.walletBalanceInr ?? "-",
+    });
     return {
       dryRun: false,
       transaction: currency.present.transaction(txn),

@@ -25,7 +25,9 @@ const parseAmount = (amount) => {
     throw new AppError("amount must be a number", 400);
   }
   if (!d.isFinite() || d.lte(0)) throw new AppError("amount must be greater than zero", 400);
-  if (d.decimalPlaces() > 6) throw new AppError("amount supports at most 6 decimals", 400);
+  if (d.decimalPlaces() > currency.TRANSFER_DECIMALS) {
+    throw new AppError(`amount supports at most ${currency.TRANSFER_DECIMALS} decimals`, 400);
+  }
   return d;
 };
 

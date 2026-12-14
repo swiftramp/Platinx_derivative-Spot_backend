@@ -35,6 +35,30 @@ const fmt = (d) => d.toFixed().replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 const inrToUsdt = (inr, rounding = Decimal.ROUND_DOWN) =>
   new Decimal(inr).div(getRate()).toDecimalPlaces(USDT_DECIMALS, rounding);
 
+// Fund transfers (main wallet <-> options) move INR and USDT with 2 decimals each
+const TRANSFER_DECIMALS = 2;
+const INR_DECIMALS = 2;
+
+/**
+ * Exact amounts for a fund transfer. USDT is cut down to 2 decimals and the INR that moves is
+ * that USDT x rate, so neither side is rounded away: with rate 104, 0.01 USDT = ₹1.04 exactly.
+ * The rest of the requested INR (under one 0.01 USDT step) stays in the user's wallet.
+ * @param {Decimal|string|number} requestedInr
+ * @param {"DEBIT"|"CREDIT"} side  INR rounding if the rate ever has decimals: debit up, credit down
+ * @returns {{ amountUsdt: Decimal, amountInr: Decimal, remainderInr: Decimal }}
+ */
+const transferAmounts = (requestedInr, side = "DEBIT") => {
+  const inr = new Decimal(requestedInr);
+  const amountUsdt = inr.div(getRate()).toDecimalPlaces(TRANSFER_DECIMALS, Decimal.ROUND_DOWN);
+  const rounding = side === "DEBIT" ? Decimal.ROUND_UP : Decimal.ROUND_DOWN;
+  const amountInr = amountUsdt.mul(getRate()).toDecimalPlaces(INR_DECIMALS, rounding);
+  return { amountUsdt, amountInr, remainderInr: inr.minus(amountInr) };
+};
+
+/** Smallest INR amount that moves at least 0.01 USDT (₹1.04 at rate 104). */
+const minTransferInr = () =>
+  new Decimal(1).div(new Decimal(10).pow(TRANSFER_DECIMALS)).mul(getRate()).toDecimalPlaces(INR_DECIMALS, Decimal.ROUND_UP);
+
 /** USDT value (string/number/Decimal) -> INR string. Empty values pass through untouched. */
 const usdtToInr = (usdt) => {
   if (usdt === undefined || usdt === null || usdt === "") return usdt;
@@ -131,18 +155,22 @@ const order = (doc) => doc && withRaw(convertKeys(plain(doc), ORDER_KEYS));
 const trade = (doc) => doc && withRaw(convertKeys(plain(doc), TRADE_KEYS));
 const position = (doc) => doc && withRaw(convertKeys(plain(doc), POSITION_KEYS));
 
-// INR values are stored on the wallet (USDT x conversion rate); the plain keys the frontend
-// already reads (walletBalance, equity, ...) carry the INR value
+// The wallet goes out as stored (CoinSwitch values untouched); the Platinx INR view
+// (USDT x conversion rate) is added under `showPlatinx`
 const wallet = (doc) => {
   if (!doc) return doc;
-  const o = withRaw(plain(doc));
+  const o = plain(doc);
   return {
     ...o,
-    asset: "INR",
-    walletBalance: o.walletBalanceInr,
-    availableBalance: o.availableBalanceInr,
-    equity: o.equityInr,
-    unrealisedPnl: o.unrealisedPnlInr,
+    showPlatinx: {
+      asset: "INR",
+      walletBalance: o.walletBalanceInr,
+      availableBalance: o.availableBalanceInr,
+      equity: o.equityInr,
+      unrealisedPnl: o.unrealisedPnlInr,
+      conversionRate: o.conversionRate,
+      raw: o.raw && typeof o.raw === "object" ? convertRaw(o.raw) : o.raw,
+    },
   };
 };
 
@@ -167,8 +195,11 @@ const list = (fn, items) => (Array.isArray(items) ? items.map(fn) : items);
 
 module.exports = {
   USDT_DECIMALS,
+  TRANSFER_DECIMALS,
   getRate,
   inrToUsdt,
+  transferAmounts,
+  minTransferInr,
   usdtToInr,
   convertRaw,
   present: { order, trade, position, wallet, portfolio, transaction, list },

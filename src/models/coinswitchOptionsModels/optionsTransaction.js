@@ -33,8 +33,9 @@ const optionsTransactionSchema = new Schema(
     type: { type: String, enum: typeEnum, required: true, index: true },
     status: { type: String, enum: statusEnum, default: "INITIATED", index: true },
 
-    amountInr: { ...D("0"), required: true }, // debited from / credited to the Platinx main wallet
-    amountUsdt: { ...D("0"), required: true }, // moved on CoinSwitch
+    requestedInr: { ...D("0") }, // INR the user entered (2 decimals)
+    amountInr: { ...D("0"), required: true }, // debited from / credited to the Platinx main wallet = amountUsdt x rate
+    amountUsdt: { ...D("0"), required: true }, // moved on CoinSwitch, 2 decimals
     conversionRate: { ...D("0"), required: true }, // INR per 1 USDT (CS_OPTIONS_CONVERSION_RATE)
 
     clientTxnId: { type: String, unique: true, index: true }, // our idempotency key

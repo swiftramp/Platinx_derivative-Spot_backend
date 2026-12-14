@@ -99,7 +99,7 @@ const config = {
 
   // Smallest INR amount a user may move from the main wallet into the options wallet
   get minFundInInr() {
-    return Number(process.env.CS_OPTIONS_MIN_FUND_IN_INR || 104);
+    return Number(process.env.CS_OPTIONS_MIN_FUND_IN_INR || 1);
   },
 
   // Coin supported by the B2B transfer APIs

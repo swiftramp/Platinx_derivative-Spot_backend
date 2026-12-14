@@ -23,13 +23,26 @@ const redactHeaders = (headers) => {
   return out;
 };
 
+// The exact request axios sends, as a ready-to-run curl command (full headers, same body)
+const toCurl = ({ method, url, headers, data }) => {
+  const q = (v) => `'${String(v).replace(/'/g, "'\\''")}'`;
+  const lines = [`curl --location --request ${method}`, `  ${q(url)}`];
+  Object.entries(headers || {}).forEach(([k, v]) => lines.push(`  --header ${q(`${k}: ${v}`)}`));
+  if (data !== undefined && data !== null) {
+    lines.push(`  --data-raw ${q(typeof data === "string" ? data : JSON.stringify(data))}`);
+  }
+  return lines.join(" \\\n");
+};
+
 const send = async ({ method, url, headers, data, context }) => {
   if (config.dryRun) {
     return new DryRunResult({ method, url, headers: redactHeaders(headers), data });
   }
   let res;
   try {
-    res = await axios({ method, url, headers, data, timeout: config.requestTimeoutMs });
+    const request = { method, url, headers, data, timeout: config.requestTimeoutMs };
+    // console.log(toCurl(request));
+    res = await axios(request);
   } catch (err) {
     console.log('errrrrrrrrrr\n\n\n errrrr \n\n\n, err')
     console.error(`[options] ${context} ${err?.response?.status || err.code} ${method} ${url} got=`, err?.response?.data);
@@ -40,6 +53,7 @@ const send = async ({ method, url, headers, data, context }) => {
     console.error(`[options] ${context} rejected ${method} ${url} got=`, res.data);
     throw new UpstreamError("coinswitch", 400, res.data);
   }
+  // console.log('\n\n\n ------ res.data ', JSON.stringify(res.data));
   return res.data;
 };
 
