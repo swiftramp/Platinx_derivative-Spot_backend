@@ -33,6 +33,18 @@ const optionsPositionSchema = new Schema(
     vega: { type: String },
     theta: { type: String },
 
+    // INR copy of the USDT money fields above (USDT x fixed rate)
+    showPlatinx: {
+      avgPrice: { ...D("0") },
+      markPrice: { ...D("0") },
+      positionValue: { ...D("0") },
+      unrealisedPnl: { ...D("0") },
+      cumRealisedPnl: { ...D("0") },
+      vega: { ...D("0") },
+      theta: { ...D("0") },
+      usdtInrRate: { ...D("0") },
+    },
+
     status: { type: String, enum: ["OPEN", "CLOSED"], default: "OPEN", index: true },
     lastSyncedAt: { type: Date },
     raw: { type: Schema.Types.Mixed },

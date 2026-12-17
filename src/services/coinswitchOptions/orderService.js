@@ -12,6 +12,7 @@ const { getCredentials } = require("./subAccountService");
 const { parseOptionSymbol } = require("./symbol");
 const config = require("./config");
 const currency = require("./currency");
+const showPlatinx = require("./showPlatinx");
 
 const PATHS = {
   create: "/v5/order/create",
@@ -125,6 +126,7 @@ const upsertOrderFromExchange = async (sub, rawOrder, source = "SYNC") => {
       return existing; // stale update
     }
     Object.assign(existing, n, { source }, fillFlag(source, n.cumExecQty, existing.cumExecQty));
+    existing.showPlatinx = showPlatinx.forOrder(existing);
     return existing.save();
   }
 
@@ -134,6 +136,7 @@ const upsertOrderFromExchange = async (sub, rawOrder, source = "SYNC") => {
     return await OptionsOrder.create({
       ...n,
       ...fillFlag(source, n.cumExecQty, 0),
+      showPlatinx: showPlatinx.forOrder(n),
       orderLinkId: n.orderLinkId || `ext-${n.orderId}`,
       subAccount: sub._id,
       user: sub.user,
@@ -174,7 +177,7 @@ const upsertTradeFromExchange = async (sub, rawTrade, source = "SYNC") => {
   if (!n.execId || !n.symbol) return null;
   return OptionsTrade.findOneAndUpdate(
     { execId: n.execId },
-    { $set: { ...n, subAccount: sub._id, user: sub.user, source } },
+    { $set: { ...n, showPlatinx: showPlatinx.forTrade(n), subAccount: sub._id, user: sub.user, source } },
     { upsert: true, new: true }
   );
 };
@@ -184,7 +187,6 @@ const upsertTradeFromExchange = async (sub, rawTrade, source = "SYNC") => {
  * input: { symbol, side, orderType, qty, price?, timeInForce?, reduceOnly?, orderIv? }
  */
 const placeOrder = async (sub, input) => {
-  console.log("\n\n\n\n-1) +++++++++++ \n\n placeOrder input : ", input);
   assertCanTrade(sub);
   const { symbol, timeInForce, reduceOnly, orderIv } = input;
 
@@ -219,7 +221,7 @@ const placeOrder = async (sub, input) => {
   else if (orderType === "Limit") body.timeInForce = "GTC";
   if (reduceOnly !== undefined) body.reduceOnly = Boolean(reduceOnly);
 
-  const order = await OptionsOrder.create({
+  const orderFields = {
     subAccount: sub._id,
     user: sub.user,
     orderLinkId,
@@ -233,10 +235,10 @@ const placeOrder = async (sub, input) => {
     reduceOnly: Boolean(body.reduceOnly),
     orderStatus: "PendingSubmit",
     source: "API",
-  });
+  };
+  const order = await OptionsOrder.create({ ...orderFields, showPlatinx: showPlatinx.forOrder(orderFields) });
 
   const credentials = await getCredentials(sub._id);
-  console.log('\n\n\n\n+++++++++++ placeOrder credentials : ', credentials);
   let res;
   try {
     res = await tradingRequest("POST", PATHS.create, { body, credentials, context: "Place options order" });

@@ -51,6 +51,15 @@ const optionsOrderSchema = new Schema(
     cumExecFee: { ...D("0") },
     avgPrice: { ...D("0") },
 
+    // INR copy of the USDT money fields above (USDT x fixed rate)
+    showPlatinx: {
+      price: { ...D("0") },
+      avgPrice: { ...D("0") },
+      cumExecValue: { ...D("0") },
+      cumExecFee: { ...D("0") },
+      usdtInrRate: { ...D("0") },
+    },
+
     orderStatus: { type: String, enum: statusEnum, default: "PendingSubmit", index: true },
     rejectReason: { type: String },
     cancelType: { type: String },

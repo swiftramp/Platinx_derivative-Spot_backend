@@ -11,6 +11,7 @@ const { tradingRequest, isDryRun } = require("./httpClient");
 const { getCredentials } = require("./subAccountService");
 const { parseOptionSymbol } = require("./symbol");
 const config = require("./config");
+const showPlatinx = require("./showPlatinx");
 
 const upsertPositionFromExchange = async (sub, p) => {
   if (!p?.symbol) return null;
@@ -34,6 +35,7 @@ const upsertPositionFromExchange = async (sub, p) => {
         theta: p.theta,
         status: size.isZero() ? "CLOSED" : "OPEN",
         lastSyncedAt: new Date(),
+        showPlatinx: showPlatinx.forPosition(p),
         raw: p,
       },
     },
@@ -98,7 +100,7 @@ const recomputePortfolio = async (sub) => {
     }
   }
 
-  return OptionsPortfolio.findOneAndUpdate(
+  await OptionsPortfolio.updateOne(
     { subAccount: sub._id },
     {
       $set: {
@@ -109,8 +111,10 @@ const recomputePortfolio = async (sub) => {
         openOrdersCount,
       },
     },
-    { upsert: true, new: true }
+    { upsert: true }
   );
+  await showPlatinx.refreshPortfolio(sub._id);
+  return getPortfolio(sub);
 };
 
 const getPortfolio = (sub) => OptionsPortfolio.findOne({ subAccount: sub._id });

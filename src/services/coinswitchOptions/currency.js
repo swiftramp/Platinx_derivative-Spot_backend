@@ -193,7 +193,16 @@ const transaction = (doc) => {
 
 const list = (fn, items) => (Array.isArray(items) ? items.map(fn) : items);
 
+// USDT money fields of each options record, copied in INR under `showPlatinx` (see showPlatinx.js)
+const MONEY_FIELDS = {
+  order: ORDER_KEYS,
+  trade: TRADE_KEYS,
+  position: POSITION_KEYS,
+  portfolio: PORTFOLIO_KEYS,
+};
+
 module.exports = {
+  MONEY_FIELDS,
   USDT_DECIMALS,
   TRANSFER_DECIMALS,
   getRate,

@@ -30,6 +30,19 @@ const optionsPortfolioSchema = new Schema(
     usdtInrRate: { ...D("0") },
     totalEquityINR: { ...D("0") },
 
+    // INR copy of the USDT money fields above (USDT x fixed rate), rebuilt by showPlatinx.refreshPortfolio
+    showPlatinx: {
+      totalEquity: { ...D("0") },
+      walletBalance: { ...D("0") },
+      unrealisedPnl: { ...D("0") },
+      realisedPnl: { ...D("0") },
+      positionsValue: { ...D("0") },
+      totalDeposited: { ...D("0") },
+      totalWithdrawn: { ...D("0") },
+      netInvested: { ...D("0") },
+      usdtInrRate: { ...D("0") },
+    },
+
     lastSyncedAt: { type: Date },
   },
   {

@@ -13,6 +13,7 @@ const masterService = require("./masterService");
 const { isDryRun } = require("./httpClient");
 const config = require("./config");
 const currency = require("./currency");
+const showPlatinx = require("./showPlatinx");
 const OptionsWalletLedgerService = require("./OptionsWalletLedgerService");
 
 const ledgerService = new OptionsWalletLedgerService();
@@ -98,6 +99,7 @@ const applyBalancePayload = async (sub, data) => {
     },
     { upsert: true }
   );
+  await showPlatinx.refreshPortfolio(sub._id);
 
   // Log any balance movement not caused by a fund transfer (trading P&L, fees, settlement)
   await ledgerService

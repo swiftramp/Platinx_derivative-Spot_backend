@@ -18,6 +18,7 @@ const walletService = require("./walletService");
 const OptionsWalletLedgerService = require("./OptionsWalletLedgerService");
 const config = require("./config");
 const currency = require("./currency");
+const showPlatinx = require("./showPlatinx");
 
 const INR_DECIMALS = 2;
 
@@ -471,6 +472,7 @@ class OptionsFundService {
     portfolio.totalWithdrawn = totalWithdrawn.toFixed();
     portfolio.netInvested = totalDeposited.minus(totalWithdrawn).toFixed();
     await portfolio.save();
+    await showPlatinx.refreshPortfolio(sub._id);
   }
 
   async Result(sub, txn) {

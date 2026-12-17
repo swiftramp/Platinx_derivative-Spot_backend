@@ -31,6 +31,16 @@ const optionsTradeSchema = new Schema(
     indexPrice: { ...D("0") },
     markIv: { type: String },
 
+    // INR copy of the USDT money fields above (USDT x fixed rate)
+    showPlatinx: {
+      execPrice: { ...D("0") },
+      execValue: { ...D("0") },
+      execFee: { ...D("0") },
+      markPrice: { ...D("0") },
+      indexPrice: { ...D("0") },
+      usdtInrRate: { ...D("0") },
+    },
+
     execTime: { type: Date, index: true },
     source: { type: String, enum: ["NATS", "SYNC"], default: "SYNC" },
     raw: { type: Schema.Types.Mixed },
