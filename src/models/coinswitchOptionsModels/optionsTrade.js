@@ -33,6 +33,8 @@ const optionsTradeSchema = new Schema(
 
     // INR copy of the USDT money fields above (USDT x fixed rate)
     showPlatinx: {
+      symbol: { type: String }, // symbol with the strike in INR (display only)
+      strike: { ...D("0") },
       execPrice: { ...D("0") },
       execValue: { ...D("0") },
       execFee: { ...D("0") },

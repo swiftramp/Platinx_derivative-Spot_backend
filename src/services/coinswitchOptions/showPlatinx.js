@@ -6,6 +6,7 @@
 const mongoose = require("mongoose");
 const { OptionsPortfolio } = require("../../models/coinswitchOptionsModels");
 const currency = require("./currency");
+const { parseOptionSymbol } = require("./symbol");
 
 const currentRate = () => currency.getRate().toFixed();
 
@@ -24,9 +25,28 @@ const buildShowPlatinx = (usdtRecord, moneyFields) => {
   return showPlatinx;
 };
 
-const forOrder = (order) => buildShowPlatinx(order, currency.MONEY_FIELDS.order);
-const forTrade = (trade) => buildShowPlatinx(trade, currency.MONEY_FIELDS.trade);
-const forPosition = (position) => buildShowPlatinx(position, currency.MONEY_FIELDS.position);
+/**
+ * INR strike and the contract symbol with that strike, e.g. "BTC-19DEC26-47000-P-USDT" at rate 104
+ * -> { strike: "4888000", symbol: "BTC-19DEC26-4888000-P-USDT" }. Display only: the real symbol
+ * (sent to CoinSwitch, used for matching) stays on the record's top-level `symbol`.
+ */
+const strikeInInr = (symbol) => {
+  const { strike } = parseOptionSymbol(symbol);
+  if (!strike) return {};
+  const parts = String(symbol).toUpperCase().split("-");
+  const inrStrike = toInr(strike);
+  parts[2] = inrStrike;
+  return { strike: inrStrike, symbol: parts.join("-") };
+};
+
+const withStrike = (record, moneyFields) => ({
+  ...buildShowPlatinx(record, moneyFields),
+  ...strikeInInr(record.symbol),
+});
+
+const forOrder = (order) => withStrike(order, currency.MONEY_FIELDS.order);
+const forTrade = (trade) => withStrike(trade, currency.MONEY_FIELDS.trade);
+const forPosition = (position) => withStrike(position, currency.MONEY_FIELDS.position);
 
 /**
  * Rebuild the portfolio's `showPlatinx` from its stored USDT values, in one atomic update.

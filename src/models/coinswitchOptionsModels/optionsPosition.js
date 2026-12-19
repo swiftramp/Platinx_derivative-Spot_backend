@@ -35,6 +35,8 @@ const optionsPositionSchema = new Schema(
 
     // INR copy of the USDT money fields above (USDT x fixed rate)
     showPlatinx: {
+      symbol: { type: String }, // symbol with the strike in INR (display only)
+      strike: { ...D("0") },
       avgPrice: { ...D("0") },
       markPrice: { ...D("0") },
       positionValue: { ...D("0") },
