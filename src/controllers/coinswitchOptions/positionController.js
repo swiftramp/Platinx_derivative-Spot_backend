@@ -6,8 +6,10 @@ const { present } = require("../../services/coinswitchOptions/currency");
 
 // GET /api/options/positions?status=OPEN|CLOSED|ALL&symbol=&refresh=true
 exports.listPositions = catchAsync(async (req, res) => {
+  // let refresh = req.query.refresh
+  let refresh = "true";
   const sub = req.optionsSubAccount;
-  if (req.query.refresh === "true") {
+  if (refresh === "true") {
     const r = await positionService.syncPositions(sub);
     if (r.dryRun) return respond(res, "Options positions", r);
   }
