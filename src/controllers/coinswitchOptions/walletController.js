@@ -7,8 +7,10 @@ const { present } = require("../../services/coinswitchOptions/currency");
 
 // GET /api/options/wallet/balance?live=true
 exports.getBalance = catchAsync(async (req, res) => {
+  let fetchLive = req.query.live
+  fetchLive = "true";
   const sub = req.optionsSubAccount;
-  if (req.query.live === "true") {
+  if (fetchLive === "true") {
     const live = await walletService.syncBalance(sub);
     return respond(res, "Options balance fetched", live?.dryRun ? live : present.wallet(live));
   }
